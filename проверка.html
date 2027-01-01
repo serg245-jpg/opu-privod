@@ -1,0 +1,2251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка технических характеристик линейного привода ОПУ типа гексапод (БЫЛО / СТАЛО)</title>
+<style>
+  :root{
+    --blue:#1F4E78; --blue2:#2F5597; --blue3:#2E75B6;
+    --head:#D9E1F2; --ok:#E2EFDA; --okink:#375623;
+    --warn:#FFF2CC; --warnink:#7F6000;
+    --bad:#FCE4D6; --badink:#9C0006;
+    --line:#C9D2E3; --bg:#F4F6F9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:#111;
+       -webkit-text-size-adjust:100%}
+  header{background:var(--blue);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;
+         align-items:center;gap:12px;position:sticky;top:0;z-index:20}
+  header h1{font-size:15px;margin:0;flex:1;min-width:260px}
+  header .btns{display:flex;gap:8px;flex-wrap:wrap}
+  button.act{border:0;border-radius:6px;color:#fff;font-weight:600;font-size:13px;
+             padding:8px 14px;cursor:pointer}
+  .b-csv{background:var(--blue3)} .b-txt{background:#375623}
+  button.act:hover{filter:brightness(1.1)}
+  nav.tabs{display:flex;gap:4px;background:#fff;padding:6px 10px;border-bottom:1px solid var(--line);
+           position:sticky;top:52px;z-index:15;flex-wrap:wrap}
+  nav.tabs button{border:1px solid transparent;background:transparent;padding:7px 14px;border-radius:6px;
+                  font-size:13px;font-weight:600;color:var(--blue);cursor:pointer}
+  nav.tabs button.on{background:var(--head);border-color:var(--line)}
+  main{padding:12px}
+  .warn{display:none;margin:8px 12px 0;padding:8px 12px;border-radius:6px;background:var(--bad);
+        color:var(--badink);font-weight:600;font-size:13px}
+  .grid2{display:grid;grid-template-columns:minmax(360px,44%) 1fr;gap:12px;align-items:start}
+  .card{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .card h2{margin:0;font-size:13px;background:var(--blue2);color:#fff;padding:8px 12px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+  th{background:var(--head);color:var(--blue);font-weight:700}
+  td.num,th.num{text-align:center;white-space:nowrap}
+  .secrow td{background:var(--blue2);color:#fff;font-weight:700}
+  .ok{background:var(--ok);color:var(--okink);font-weight:600}
+  .warnb{background:var(--warn);color:var(--warnink);font-weight:600}
+  .bad{background:var(--bad);color:var(--badink);font-weight:600}
+  .muted{color:#666;font-size:11.5px}
+  select,input{font:inherit;font-size:12.5px;padding:4px 6px;border:1px solid var(--line);
+               border-radius:5px;width:100%;background:#FFFDF0;color:#000}
+  select{background:#fff}
+  /* ---- группированный столбчатый график: пара БЫЛО/СТАЛО у каждого пункта ---- */
+  .vchart{display:flex;gap:7px;padding:5px 8px 7px;overflow-x:auto;
+          -webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  .vgroup{flex:1;min-width:40px;display:flex;flex-direction:column;align-items:center}
+  .vbars{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:90px;width:100%}
+  .vbar{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+        flex:1;max-width:24px;min-width:12px}
+  .vbar .col{width:100%;border-radius:2px 2px 0 0;min-height:0}
+  .col.ca{background:var(--blue)} .col.cb{background:#2E9E5B}
+  .vval{font-size:8.5px;color:#333;white-space:nowrap;margin-bottom:1px}
+  .vname{font-size:9.5px;color:#555;margin-top:3px;text-align:center;min-height:18px;line-height:1.15}
+  .legend{display:flex;gap:10px;font-size:11px;padding:3px 10px;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .margins{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:12px}
+  .mkpi{border:1px solid var(--line);border-radius:8px;padding:10px}
+  .mkpi .t{font-size:11.5px;color:#555;margin-bottom:6px}
+  .mkpi .v{font-size:14px;font-weight:700}
+  .ctitle{font-weight:700;font-size:12.5px;color:var(--blue);margin:4px 0 6px}
+  footer{padding:12px 16px;color:#555;font-size:11.5px;border-top:1px solid var(--line);margin-top:14px;background:#fff}
+  .pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+  .pill.ok{background:var(--ok);color:var(--okink)}
+  .pill.warnb{background:var(--warn);color:var(--warnink)}
+  .pill.bad{background:var(--bad);color:var(--badink)}
+  .mwrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:12px}
+  .mcard{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+  .mcard h3{margin:0 0 8px;font-size:13.5px;color:var(--blue);border-bottom:2px solid var(--head);padding-bottom:5px}
+  .mcard p{margin:5px 0;font-size:12.5px;line-height:1.45}
+  .mcard .frm{font-family:Consolas,monospace;background:#F0F3F8;border:1px solid var(--line);
+              border-radius:5px;padding:6px 9px;margin:6px 0;font-size:12px;display:block;
+              white-space:pre;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .mcard .why{color:#375623;background:var(--ok);border-radius:5px;padding:6px 9px;font-size:12px;margin:6px 0}
+  .mcard .cav{color:var(--warnink);background:var(--warn);border-radius:5px;padding:6px 9px;font-size:12px;margin:6px 0}
+  .mcard b.lbl{color:var(--blue2)}
+  /* ---- Главная страница ---- */
+  .hero{background:linear-gradient(135deg,#EAF0F8,#F4F6F9);border:1px solid var(--line);
+        border-radius:8px;padding:16px 18px;margin-bottom:12px}
+  .hero h2{margin:0 0 6px;font-size:17px;color:var(--blue)}
+  .hero p{margin:4px 0;font-size:13px;line-height:1.5}
+  .hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:14px}
+  .hgrid .mcard p{margin:6px 0}
+  .hbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+  .hbtn{border:0;border-radius:8px;background:var(--blue2);color:#fff;font-weight:700;
+        font-size:14px;padding:14px 12px;cursor:pointer;text-align:left}
+  .hbtn small{display:block;font-weight:400;font-size:11.5px;opacity:.85;margin-top:3px}
+  .hbtn:hover{filter:brightness(1.1)}
+  .hbtn.hb-price{background:var(--blue3)}
+  .hbtn.hb-tech{background:#2E9E5B}
+  .hbtn.hb-method{background:#7F6000}
+  @media (max-width:1050px){.grid2{grid-template-columns:1fr}}
+  @media (max-width:700px){
+    header{padding:8px 10px;gap:8px}
+    header h1{font-size:12px;min-width:200px}
+    nav.tabs{position:static;padding:4px 6px}          /* не залипает: шапка обёртывается выше */
+    nav.tabs button{padding:6px 10px;font-size:12px}
+    main{padding:6px}
+    .warn{margin:6px;font-size:12px;padding:6px 8px}
+    table{font-size:11.5px}
+    th,td{padding:4px 5px}
+    select,input{font-size:16px}                        /* против авто-зума iOS при фокусе */
+    #inputs,#outputs{max-height:none}                   /* страница скроллится целиком */
+    .vchart{gap:4px;padding:5px}
+    .vbars{height:70px}
+    .vgroup{min-width:34px}
+    .vname{font-size:8.5px;min-height:20px}
+    .vval{font-size:7.5px}
+    .legend{font-size:10px;gap:8px;padding:3px 6px}
+    .legend .dot{width:10px;height:10px}
+    .margins{gap:8px;padding:8px}
+    .mkpi{padding:8px}
+    .mkpi .v{font-size:13px}
+    .mkpi .t{font-size:11px}
+    .mwrap{grid-template-columns:1fr;gap:10px}
+    .mcard{padding:10px}
+    .mcard h3{font-size:13px}
+    .mcard p{font-size:12px}
+    .mcard .frm{font-size:10.5px;padding:5px 7px}
+    .mcard .why,.mcard .cav{font-size:11.5px;padding:5px 8px}
+    footer{font-size:11px;padding:10px}
+    .hero{padding:12px}
+    .hero h2{font-size:15px}
+    .hbtn{padding:12px 10px;font-size:13px}
+  }
+/* =========================================================================
+   ОФОРМЛЕНИЕ «ДОКУМЕНТ» (v3) — сдержанный инженерный отчёт:
+   тёмно-синий + сталь, засечные заголовки, табличная сетка, печать на A4.
+   Блок перекрывает правила выше по каскаду и не меняет разметку данных.
+   ========================================================================= */
+:root{
+  /* Палитра */
+  --navy:#17395B; --navy2:#20496F; --steel:#4A6B8A; --gold:#B08D3F;
+  --blue:#17395B; --blue2:#20496F; --blue3:#2E5C86;   /* алиасы для разметки */
+  --head:#E7ECF3; --band:#F2F5F9;
+  --ok:#E4EFE6; --okink:#1C5E38;
+  --warn:#FBF0D2; --warnink:#755A05;
+  --bad:#F7DFDF; --badink:#84242A;
+  --line:#C9D3DF; --line2:#DCE3EC; --bg:#EDEFF3;
+  --ink:#1A2430; --muted:#5A6878;
+  --radius:6px; --radius-sm:4px;
+  --sh1:0 1px 2px rgba(20,30,45,.06);
+  --sh2:0 2px 10px rgba(20,30,45,.08);
+  --sh3:0 8px 24px rgba(20,30,45,.12);
+  --ring:0 0 0 3px rgba(32,73,111,.16);
+  --serif:Georgia,"PT Serif","Times New Roman",serif;
+}
+body{
+  color:var(--ink); font-size:13.5px; line-height:1.5;
+  font-family:"Segoe UI","Segoe UI Variable Text",Roboto,Arial,sans-serif;
+  font-variant-numeric:tabular-nums;
+  background:var(--bg);
+}
+::selection{background:#D5E2F0}
+
+/* --- шапка документа + вкладки одним липким блоком --- */
+.topbar{position:sticky; top:0; z-index:30; background:#fff; box-shadow:0 1px 0 var(--line)}
+header{position:static; border:0; gap:16px; padding:14px 22px;
+  background:linear-gradient(180deg,#1E4468 0%,var(--navy) 100%);
+  border-bottom:3px solid var(--gold)}
+header h1{font-family:var(--serif); font-size:15px; line-height:1.35; font-weight:700;
+  letter-spacing:.2px; text-shadow:none}
+header .btns{gap:8px}
+button.act{border-radius:var(--radius-sm); font-size:12.5px; padding:8px 14px;
+  box-shadow:none; border:1px solid rgba(255,255,255,.55); background:#fff; color:#12324F;
+  transition:background .15s,color .15s,border-color .15s}
+.b-csv{background:#fff; color:#12324F}
+.b-txt{background:transparent; color:#fff; border-color:rgba(255,255,255,.62)}
+button.act:hover{filter:none; transform:none; box-shadow:none; background:#EEF3F8; color:#12324F}
+button.act.b-txt:hover{background:rgba(255,255,255,.14); color:#fff}
+button.act:active{filter:none}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{
+  outline:none; box-shadow:var(--ring)}
+nav.tabs{position:static; top:auto; gap:2px; padding:0 18px; background:#fff;
+  border-bottom:1px solid var(--line); flex-wrap:wrap; overflow-x:auto}
+nav.tabs button{border:0; border-bottom:3px solid transparent; border-radius:0; padding:11px 14px;
+  font-size:12.5px; font-weight:600; color:#48586A; background:transparent; white-space:nowrap;
+  transition:background .15s,color .15s,border-color .15s}
+nav.tabs button:hover{background:var(--band); color:var(--navy)}
+nav.tabs button.on{background:transparent; color:var(--navy);
+  border-bottom-color:var(--navy); box-shadow:none}
+
+/* --- реквизиты документа (титульная строка отчёта) --- */
+.docmeta{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:1px;
+  max-width:1560px; margin:14px auto 0; background:var(--line);
+  border:1px solid var(--line); border-radius:var(--radius); overflow:hidden}
+.docmeta>div{background:#fff; padding:9px 14px}
+.docmeta .k{display:block; font-size:10px; letter-spacing:.9px; text-transform:uppercase; color:var(--muted)}
+.docmeta .v{display:block; font-family:var(--serif); font-size:12.5px; font-weight:600;
+  color:var(--navy); margin-top:3px; line-height:1.35}
+
+/* --- контент и карточки --- */
+main{padding:16px 20px 2px; max-width:1560px; margin:0 auto}
+.card{background:#fff; border-radius:var(--radius); border:1px solid var(--line);
+  box-shadow:var(--sh1)}
+.card h2{font-family:var(--serif); font-size:12px; letter-spacing:.9px; text-transform:uppercase;
+  background:var(--head); color:var(--navy); padding:9px 14px; font-weight:700;
+  border-bottom:1px solid var(--line); border-left:4px solid var(--navy)}
+.grid2{gap:16px}
+
+/* --- таблицы: типографская сетка (внешняя рамка + внутренние линии) --- */
+table{border-collapse:separate; border-spacing:0; font-size:12.5px; width:100%;
+  border:1px solid var(--line); border-radius:4px; overflow:hidden}
+th,td{border-right:1px solid var(--line2); border-bottom:1px solid var(--line2); padding:6px 10px}
+th:last-child,td:last-child{border-right:0}
+tbody tr:last-child td{border-bottom:0}
+th{background:var(--head); color:var(--navy); font-family:var(--serif);
+  font-size:10.5px; font-weight:700; letter-spacing:.7px; text-transform:uppercase;
+  position:sticky; top:0; z-index:2}
+td.num,th.num{text-align:center; white-space:nowrap; font-variant-numeric:tabular-nums}
+tbody tr:nth-child(even){background:#F7F9FC}
+tbody tr:hover{background:#EFF4FA}
+.secrow td{background:var(--band); color:var(--navy); font-size:10.5px; font-weight:700;
+  letter-spacing:.8px; text-transform:uppercase; border-bottom:1px solid var(--line)}
+.ok{background:var(--ok); color:var(--okink)}
+.warnb{background:var(--warn); color:var(--warnink)}
+.bad{background:var(--bad); color:var(--badink)}
+.muted{color:var(--muted); font-size:11.5px; line-height:1.4}
+
+/* --- прокручиваемые панели ввода/результатов (класс вместо inline-стилей) --- */
+.scrollable{max-height:calc(100vh - 265px); overflow:auto; overscroll-behavior:contain;
+  scrollbar-width:thin; -webkit-overflow-scrolling:touch}
+.scrollable table thead th{position:sticky; top:0; z-index:2}
+.scrollable::-webkit-scrollbar{width:10px; height:10px}
+.scrollable::-webkit-scrollbar-thumb{background:#C6D2E2; border-radius:8px}
+.scrollable::-webkit-scrollbar-thumb:hover{background:#AEBFD6}
+/* --- главная страница --- */
+.hero{border:1px solid var(--line); border-left:4px solid var(--navy); border-radius:var(--radius);
+  padding:18px 22px; margin-bottom:16px; box-shadow:none; background:#fff}
+.hero h2{font-family:var(--serif); font-size:18px; letter-spacing:.2px; margin-bottom:8px;
+  color:var(--navy)}
+.hero p{font-size:13px; line-height:1.6; color:#2C3A49}
+.hgrid{gap:14px; margin-bottom:16px}
+.hbtns{gap:12px}
+.hbtn{border-radius:var(--radius); padding:14px 16px; box-shadow:none; background:#fff;
+  color:var(--navy); border:1px solid var(--line); font-family:var(--serif); font-size:14px;
+  transition:background .15s,border-color .15s,color .15s}
+.hbtn small{font-family:"Segoe UI",Arial,sans-serif; font-size:11.5px; color:var(--muted);
+  font-weight:400; margin-top:5px; line-height:1.4}
+.hbtn:hover{transform:none; box-shadow:none; background:var(--band);
+  border-color:var(--steel); filter:none}
+.hbtn.hb-price,.hbtn.hb-tech,.hbtn.hb-method{background:#fff}
+.hbtn.hb-price:hover,.hbtn.hb-tech:hover,.hbtn.hb-method:hover{background:var(--band)}
+
+/* --- карточки методики --- */
+.mcard{background:#fff; border:1px solid var(--line); border-radius:var(--radius);
+  padding:15px 17px; box-shadow:none; transition:box-shadow .15s ease}
+.mcard:hover{box-shadow:var(--sh1); transform:none}
+.mcard h3{border-bottom:1px solid var(--line); padding-bottom:8px; font-family:var(--serif);
+  font-size:13.5px; color:var(--navy); font-weight:700}
+.mcard p{font-size:12.5px; line-height:1.6}
+.mcard .frm{font-family:Consolas,"Cascadia Mono","Courier New",monospace; line-height:1.6;
+  background:#F6F8FB; border:1px solid var(--line2); border-left:3px solid var(--steel);
+  border-radius:4px; padding:9px 11px; font-size:12px}
+.mcard .why{background:var(--ok); color:var(--okink); border-left:3px solid #4E8F6A; border-radius:4px}
+.mcard .cav{background:var(--warn); color:var(--warnink); border-left:3px solid #C9A227; border-radius:4px}
+.mcard b.lbl{color:var(--navy2)}
+
+/* --- KPI-плитки запасов --- */
+.margins{gap:12px; padding:14px}
+.mkpi{border-radius:var(--radius); padding:11px 13px; box-shadow:none; background:#fff;
+  border:1px solid var(--line); border-top:3px solid var(--navy);
+  transition:box-shadow .15s ease}
+.mkpi:hover{transform:none; box-shadow:var(--sh1)}
+.mkpi .t{color:var(--muted); font-size:11.5px; letter-spacing:.2px}
+.mkpi .v{font-size:14px}
+.pill{padding:2px 9px; border-radius:3px; box-shadow:none; letter-spacing:.2px}
+.pill.ok{background:var(--ok); color:var(--okink)}
+.pill.warnb{background:var(--warn); color:var(--warnink)}
+.pill.bad{background:var(--bad); color:var(--badink)}
+
+/* --- графики --- */
+.vchart{gap:10px; padding:6px 12px 10px; border-bottom:1px solid var(--line2)}
+.vbars{height:120px}
+.vbar{max-width:26px}
+.vbar .col{border-radius:2px 2px 0 0; transition:filter .15s ease}
+.col.ca{background:#4A6B8A}
+.col.cb{background:#2E7D5B}
+.vgroup:hover .col{filter:brightness(1.1)}
+.vval{font-size:9px; color:#3B4A5A; font-weight:600}
+.vname{font-size:10px; color:#54626F}
+.legend{padding:8px 12px 2px; font-size:11.5px; color:var(--muted)}
+.dot{width:11px; height:11px; border-radius:2px}
+.ctitle{font-family:var(--serif); font-size:12.5px; letter-spacing:.3px; margin-top:2px;
+  color:var(--navy)}
+
+/* --- поля ввода --- */
+select,input{background:#FCFDFE; border:1px solid #BCC8D6; border-radius:var(--radius-sm);
+  padding:5px 7px; font-size:12.5px; color:#12202E;
+  transition:border-color .15s,box-shadow .15s,background .15s}
+select:hover,input:hover{border-color:var(--steel)}
+select:focus,input:focus{border-color:var(--navy2); background:#fff;
+  box-shadow:var(--ring); outline:none}
+
+/* --- баннер предупреждений и подвал документа --- */
+.warn{margin:14px auto 0; max-width:1520px; padding:10px 16px; border-radius:var(--radius);
+  font-size:12.5px; border:1px solid #E3B4B4; border-left:4px solid #A63D3D; box-shadow:none}
+footer{max-width:1560px; margin:20px auto 26px; padding:16px 20px; background:#fff;
+  border:1px solid var(--line); border-radius:var(--radius); color:var(--muted);
+  line-height:1.7; font-size:11.5px; box-shadow:none}
+
+/* --- адаптив --- */
+@media (max-width:1050px){.grid2{grid-template-columns:1fr}}
+@media (max-width:700px){
+  /* шапка уезжает при прокрутке, залипает только полоса вкладок */
+  .topbar{position:static; box-shadow:none; border-bottom:1px solid var(--line)}
+  header{padding:10px 12px; border-bottom-width:2px}
+  header h1{font-size:13px; min-width:180px}
+  nav.tabs{position:sticky; top:0; z-index:30; padding:0 8px; flex-wrap:nowrap;
+    overflow-x:auto; box-shadow:0 1px 6px rgba(20,30,45,.10)}
+  nav.tabs button{padding:10px 11px; font-size:12px}
+  main{padding:10px; max-width:none}
+  .docmeta{margin:10px 10px 0; grid-template-columns:1fr 1fr}
+  /* панели больше не «запирают» прокрутку страницы; широкую таблицу можно смахнуть */
+  .scrollable{max-height:none; overflow-x:auto; overflow-y:hidden; border-radius:0}
+  /* на узком экране прячем 4-ю колонку (пояснения) — остаются подписи и цифры;
+     именно nth-child(4), а не last-child: иначе скроются заголовки разделов
+     (.secrow с colspan=4 тоже являются единственным/последним td в строке) */
+  #outputs table th:nth-child(4),#outputs table td:nth-child(4){display:none}
+  .vbars{height:86px}
+  .vval{font-size:8px}
+  .hero{padding:14px}
+  .hero h2{font-size:16px}
+  .warn{margin:10px 10px 0; max-width:none}
+  footer{margin:14px 10px 18px; max-width:none}
+}
+
+/* --- печать: официальный отчёт на A4 --- */
+@page{margin:14mm; size:A4}
+@media print{
+  *{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+  body{background:#fff; font-size:10pt}
+  .topbar{position:static; box-shadow:none; border-bottom:1px solid #000}
+  header{background:#fff !important; color:#000; border-bottom:2px solid var(--navy)}
+  header h1{color:#000; text-shadow:none; font-size:12pt}
+  header .btns,nav.tabs,.hbtns{display:none !important}
+  .docmeta{margin:8px 0 0; max-width:none}
+  main{padding:0; max-width:none}
+  .scrollable{max-height:none !important; overflow:visible !important}
+  .card,.mcard,.hero,.mkpi,.hbtn,footer{box-shadow:none}
+  .card,.mcard,.mkpi,.hero{break-inside:avoid}
+  .card h2{background:var(--head) !important; color:var(--navy) !important}
+  footer{margin:10px 0 0; max-width:none}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <header>
+    <h1>ПРОВЕРКА ТЕХНИЧЕСКИХ ХАРАКТЕРИСТИК ЛИНЕЙНОГО ПРИВОДА ОПУ ТИПА ГЕКСАПОД (БЫЛО / СТАЛО)</h1>
+    <div class="btns">
+      <button type="button" class="act b-csv" onclick="exportCSV()">Скачать CSV</button>
+      <button type="button" class="act b-txt" onclick="exportTXT()">Заключение TXT</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Разделы отчёта">
+    <button type="button" class="on" role="tab" aria-selected="true" data-tab="home" onclick="showTab('home',this)">Главная</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="calc" onclick="showTab('calc',this)">Расчёт и сравнение</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="price" onclick="showTab('price',this)">Цены</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="tech" onclick="showTab('tech',this)">Технические параметры</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="method" onclick="showTab('method',this)">Методика</button>
+  </nav>
+</div>
+
+<div class="docmeta" aria-label="Реквизиты документа">
+  <div><span class="k">Объект</span><span class="v">ОПУ типа гексапод · линейные приводы с ШВП</span></div>
+  <div><span class="k">Вид расчёта</span><span class="v">Сравнение «БЫЛО / СТАЛО», статическая оценка</span></div>
+  <div><span class="k">Статус</span><span class="v">Предварительная оценка · не проектная проверка</span></div>
+  <div><span class="k">Дата формирования</span><span class="v" id="docDate">—</span></div>
+</div>
+
+<div id="warn" class="warn" role="status" aria-live="polite"></div>
+
+<main>
+  <section id="tab-home">
+    <div class="hero">
+      <h2>Как пользоваться калькулятором</h2>
+      <p>Инструмент сравнивает <b>две конфигурации</b> линейного привода ОПУ типа гексапод:
+      <b>Вариант 1 = «БЫЛО»</b> и <b>Вариант 2 = «СТАЛО»</b>. Расчёт пересчитывается автоматически
+      при каждом изменении данных — кнопок «посчитать» нет.</p>
+    </div>
+
+    <div class="hgrid">
+      <div class="mcard">
+        <h3>Шаг 1. Выберите конфигурации</h3>
+        <p>На вкладке «Расчёт и сравнение» сверху два выпадающих списка:
+        <b>Вариант 1 (БЫЛО)</b> и <b>Вариант 2 (СТАЛО)</b>. Выберите готовый пресет —
+        все поля заполнятся автоматически. Значения можно затем править вручную.</p>
+      </div>
+      <div class="mcard">
+        <h3>Шаг 2. Ручной ввод</h3>
+        <p>Данные вводятся в таблице: разделы 1–5 (двигатель и нагрузки, редуктор 1,
+        доп. ступень, ШВП, кинематика/динамика) — на вкладке «Расчёт и сравнение»;
+        раздел 6 (цены узлов) — на вкладке «Цены». Дробные числа пишите с точкой или запятой.</p>
+        <p class="cav">Пустое или некорректное поле подсвечивается в жёлтом баннере сверху —
+        калькулятор подставляет значение по умолчанию, не молча.</p>
+      </div>
+      <div class="mcard">
+        <h3>Шаг 3. Читайте цвета</h3>
+        <p><span class="pill ok">зелёный</span> — норма;
+        <span class="pill warnb">жёлтый</span> — близко к пределу или предупреждение;
+        <span class="pill bad">красный</span> — ниже нормы.</p>
+        <p>Пороги нормы: тяга ≥ 1.5×, тормоз ≥ 1.2×, резонанс Nc ≥ 1.5×,
+        устойчивость (Эйлер) ≥ 2.0×, использование червяка ≤ 85%.</p>
+      </div>
+      <div class="mcard">
+        <h3>Шаг 4. Единицы</h3>
+        <p>Нагрузки — в <b>кгс</b>, моменты — в <b>Н·м</b>, линейные размеры и ход — в <b>мм</b>,
+        цены — в <b>руб. с НДС</b>. Обороты — об/мин.</p>
+      </div>
+      <div class="mcard">
+        <h3>Шаг 5. Экспорт отчёта</h3>
+        <p>В шапке страницы две кнопки: <b>«Скачать CSV»</b> (открывается в Excel)
+        и <b>«Заключение TXT»</b> — текстовый отчёт с датой, результатами и оговорками.</p>
+      </div>
+      <div class="mcard">
+        <h3>Важно</h3>
+        <p>Это <b>предварительная инженерная оценка</b>, а не проектная проверка
+        и не сертификат безопасности. Цены ориентировочные; паспортные данные
+        редукторов и ШВП подтвердить по каталогам поставщиков.</p>
+      </div>
+    </div>
+
+    <div class="hbtns">
+      <button class="hbtn" onclick="goTo('calc')">▶ Расчёт и сравнение
+        <small>выбор конфигураций, ввод данных, главная таблица результатов</small></button>
+      <button class="hbtn hb-price" onclick="goTo('price')">₽ Цены
+        <small>стоимость узлов, мехобработка, детализация и график</small></button>
+      <button class="hbtn hb-tech" onclick="goTo('tech')">◎ Технические параметры
+        <small>запасы по критериям, графики, состав погрешности</small></button>
+      <button class="hbtn hb-method" onclick="goTo('method')">✎ Методика
+        <small>все формулы, допущения и контрольный пересчёт</small></button>
+    </div>
+  </section>
+
+  <section id="tab-calc" style="display:none">
+    <div class="grid2">
+      <div class="card">
+        <h2>ИСХОДНЫЕ ДАННЫЕ</h2>
+        <div style="padding:8px 10px;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)">
+          <label style="flex:1;min-width:140px;font-size:12px">Вариант 1 (БЫЛО)
+            <select id="preset0" aria-label="Готовая конфигурация — Вариант 1 (БЫЛО)" onchange="onPreset(0,this)"></select></label>
+          <label style="flex:1;min-width:140px;font-size:12px">Вариант 2 (СТАЛО)
+            <select id="preset1" aria-label="Готовая конфигурация — Вариант 2 (СТАЛО)" onchange="onPreset(1,this)"></select></label>
+        </div>
+        <div id="inputs" class="scrollable"></div>
+      </div>
+      <div class="card">
+        <h2>РЕЗУЛЬТАТЫ СРАВНЕНИЯ</h2>
+        <div id="outputs" class="scrollable"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-price" style="display:none">
+    <div class="grid2" style="margin-bottom:12px">
+      <div class="card">
+        <h2>ИСХОДНЫЕ ДАННЫЕ: СТОИМОСТЬ УЗЛОВ И МЕХОБРАБОТКИ (РУБ. С НДС)</h2>
+        <div id="costInputs"></div>
+      </div>
+      <div class="card">
+        <h2>МЕТОДИКА РАСЧЁТА СТОИМОСТИ</h2>
+        <div class="mcard" style="border:0;border-radius:0">
+          <h3>Экономика и стоимость сборки</h3>
+          <span class="frm">C_компл = C_мотор + C_ред1 + C_ст2 + C_ШВП
+C_ШВП    = база_ШВП · коэф_точности (C1 ×2.4 … C10 ×0.85)
+C_привод = C_компл + C_мехобработка
+C_всего  = C_привод · N_приводов</span>
+          <p><b class="lbl">Почему так:</b> цена ШВП привязана к классу точности (преднатяг и шлифовка
+          дорожек дорожают кратно); мехобработка задаётся отдельной статьёй и раскладывается
+          экспертно: фланцы/стаканы 40%, муфты и шпонки 25%, расточка концов и опор 25%, прочее 10%.</p>
+          <p class="cav">Все цены ориентировочные (руб. с НДС) — заменить фактическими КП поставщиков.
+          Значения вводятся в таблице слева отдельно для БЫЛО и СТАЛО.</p>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <h2>СТОИМОСТЬ 1 ПРИВОДА ПО УЗЛАМ, к₽</h2>
+      <div id="chart"></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>ДЕТАЛИЗАЦИЯ СТОИМОСТИ (руб. с НДС)</h2><div id="costDetail"></div></div>
+      <div class="card"><h2>СОСТАВ МЕХОБРАБОТКИ (руб. с НДС)</h2><div id="machDetail"></div></div>
+    </div>
+  </section>
+
+  <section id="tab-tech" style="display:none">
+    <div class="card" style="margin-bottom:12px">
+      <h2>ЗАПАСЫ ПО КРИТЕРИЯМ (1.0 = норма)</h2>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--ok)"></i>норма</span>
+        <span><i class="dot" style="background:var(--warn)"></i>близко</span>
+        <span><i class="dot" style="background:var(--bad)"></i>ниже нормы</span>
+      </div>
+      <div id="margins" class="margins"></div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <h2>ГРАФИКИ</h2>
+      <div style="padding:10px 12px">
+        <div class="ctitle">Запасы по критериям, k (лог. шкала)</div>
+        <div id="chartK"></div>
+        <p class="muted" style="margin:6px 0 0">Шкала логарифмическая. Значение — коэффициент запаса k;
+        статус — цвет в панели выше. Порог нормы: тяга 1.5×, тормоз 1.2×, Nc 1.5×, Эйлер 2.0×,
+        червяк 1.18× (1/util). «—» = критерий неприменим (червячного редуктора нет).</p>
+        <div class="ctitle" style="margin-top:10px">Состав погрешности реверса, мм (на весь ход)</div>
+        <div id="chartErr"></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>ДЕТАЛИЗАЦИЯ ТЕХНИЧЕСКИХ ПОКАЗАТЕЛЕЙ</h2><div id="techDetail"></div></div>
+      <div class="card"><h2>СОСТАВ НАКОПЛЕННОЙ ПОГРЕШНОСТИ (мм, на весь ход)</h2><div id="errDetail"></div></div>
+    </div>
+    <div class="card" style="margin-top:12px"><h2>ПАСПОРТ ДВИГАТЕЛЕЙ (KOLLMORGEN AKM / др.)</h2><div id="motorSheet"></div></div>
+  </section>
+
+  <section id="tab-method" style="display:none">
+    <div class="mwrap">
+
+      <div class="mcard">
+        <h3>1. Кинематика: обороты винта, скорость, время хода</h3>
+        <span class="frm">n_винта = n_мот / (i1 · i2)
+v_лин   = n_винта · P / 60      [мм/с]
+t_ход   = ход / v_лин           [с]</span>
+        <p><b class="lbl">Почему так:</b> ШВП преобразует один оборот винта в осевое перемещение на шаг P.
+        Общее передаточное отношение — произведение ступеней: редуктор 1 (i1) и доп. ступень 2 (i2, может быть мультипликатором, i2 &lt; 1).</p>
+        <p class="cav">Допущение: проскальзывание ременных передач и люфты не учитываются в кинематике (влияют на точность, см. блок 6).</p>
+      </div>
+
+      <div class="mcard">
+        <h3>2. Тяга подъёма и запас по нагрузке</h3>
+        <span class="frm">T_винт = M_мот · i1 · i2 · η1_f · η2_f      [Н·м]
+F_тяга = 2π · T_винт · η_bs_f / (P/1000)   [Н]
+k_тяга = (F_тяга / 9.81) / (f_работа · k_safe)</span>
+        <p><b class="lbl">Почему так:</b> работа за оборот винта равна F·P, подведённая — 2π·T; их отношение
+        с учётом прямых КПД даёт тягу. Деление на k_safe встраивает проектный запас прямо в тягу
+        (все критерии затем сравниваются с 1.0 = норма).</p>
+        <p><b class="lbl">Слабое звено:</b> если момент на винте превышает предел прочности редуктора,
+        тяга ограничивается: T_винт ≤ m_lim1 · i2 · η2_f — строка подсвечивается жёлтым.</p>
+      </div>
+
+      <div class="mcard">
+        <h3>3. Активное сервоудержание (обратимая передача)</h3>
+        <span class="frm">Ветвь «мотор» — сколько держит привод активным моментом:
+F_m = 2π · m_пик · i1 · i2 / (P · η_bs_r · η2_r · η1_r_эфф)
+η1_r_эфф = max(η1_r, 0.35)
+
+Ветвь «прочность редуктора 1» — предел m_lim1 на выходном валу:
+T_винта = m_lim1 · i2 / η2_r  →  F_g = 2π · T_винта / (P · η_bs_r)
+
+F_серво = min(F_m , F_g)</span>
+        <p><b class="lbl">Почему так:</b> при опускании нагрузки мощность идёт «сзади наперёд»
+        (нагрузка → мотор), поэтому в знаменателе обратные КПД: мотор должен погасить поток
+        энергии, ослабленный потерями. Баланс мощности на обходе «нагрузка → винт → ступень 2 →
+        редуктор → мотор» даёт F = 2π·T_мотор·i1·i2/(P·η_bs_r·η1_r·η2_r).</p>
+        <p><b class="lbl">Почему ветвей две:</b> первая ограничена пиковым моментом мотора,
+        вторая — паспортным пределом редуктора. Держит меньшее, поэтому ветви считаются
+        раздельно и берётся минимум. Момент на выходном валу редуктора нельзя подставлять
+        в формулу для момента на валу мотора: иначе прочностная ветвь завышается
+        в 1/η1_r_эфф ≈ 2.9 раза (в калькуляторе это исправлено).</p>
+        <p class="cav">Для самотормозящего червяка паспортный η1_r = 0, но сервопривод держит
+        нагрузку активным моментом — принято η1_r → 0.35 (допущение на вибрацию и обратный
+        проворот). Значения выше 100 000 кгс показываются как «≫ не лимитирует»: это
+        теоретический предел, а не прочность узла.</p>
+      </div>
+
+      <div class="mcard">
+        <h3>4. Самоторможение в покое (пассивное)</h3>
+        <span class="frm">если η1_r = 0 (червяк самотормозящий):
+T_уд_вых = m_страг · i2 / max(η2_r, 0.1)
+F_самот  = 2π · T_уд_вых / ((P/1000) · max(η_bs_r, 0.1))
+иначе F_самот = 0 (передача обратима)</span>
+        <p><b class="lbl">Почему так:</b> момент страгивания червячной пары m_str1 (на выходном валу
+        редуктора) создаёт пассивное сопротивление обратному провороту; далее оно пересчитывается
+        в осевую силу через обратный КПД гайки.</p>
+        <p class="cav">Величина сильно зависит от смазки, температуры и вибрации — это не сертифицированный
+        тормоз. Решение о стояночном тормозе принимается по блоку 5. Семантику m_str1
+        (страгивание vs номинальный M2 редуктора) подтвердить у поставщика.</p>
+      </div>
+
+      <div class="mcard">
+        <h3>5. Стояночный тормоз (обратный ход момента)</h3>
+        <span class="frm">T_винт_обр = (f_работа + f_ветер) · 9.81 · (P/1000) · η_bs_r / 2π
+T_торм_треб = T_винт_обр · η2_r · η1_brk / (i1 · i2)
+η1_brk = η1_r (если &gt; 0), иначе 0.35
+k_торм = паспортный тормоз / T_торм_треб</span>
+        <p><b class="lbl">Почему так:</b> вес опускается, мощность течёт от винта к мотору — считаем
+        требуемый тормозной момент обратным прогоном цепочки с обратными КПД. Норма k_торм ≥ 1.2.</p>
+        <p class="cav">Расчёт по статической рабочей нагрузке; ветровую и динамическую
+        составляющую задаёт поле «Ветровая/динамич. добавка» (f_wind) — она учитывается только
+        в требуемом моменте тормоза и не влияет на запас тяги.</p>
+      </div>
+
+      <div class="mcard">
+        <h3>6. Погрешность реверса (сумма независимых источников)</h3>
+        <span class="frm">err = err_шаг + люфт_гайки + люфт_шпонок + err_ст1 + err_ст2
+err_шаг = bs_ep · (ход / 300)                 [накопление ошибки шага]
+err_ст1 = (bl1 / 21600) · P / i2              [угл. мин → доля оборота → мм]
+err_ст2 = (bl2 / 21600) · P</span>
+        <p><b class="lbl">Почему так:</b> класс точности задаёт ошибку шага на 300 мм — она линейно
+        накапливается на весь ход. Угловой люфт переводится в долю оборота (1° = 60 угл. мин,
+        полный оборот = 21600 угл. мин) и умножается на осевое перемещение за этот оборот.</p>
+        <p><b class="lbl">Про P/i2 в ступени 1:</b> угловая ошибка на входе ступени 2 переносится на винт
+        с коэффициентом 1/i2. Для мультипликатора (i2 = 0.125) ошибка усиливается в 8 раз —
+        известная плата за каскадную схему.</p>
+        <p class="cav">Для червячных редукторов принят люфт по умолчанию 30 угл. минут —
+        типовое значение для NMRV; подтвердить по паспорту конкретного типоразмера.</p>
+      </div>
+
+      <div class="mcard">
+        <h3>7. Критическая скорость винта (резонанс)</h3>
+        <span class="frm">Nc = λ · 10⁷ · d1 / L²            [об/мин; d1 и L в мм]
+λ = 12.2 — «шарнир–шарнир»        (π², без запаса)
+λ = 15.1 — «защемление–опора»     (0.8 · 19.0)
+λ = 21.9 — «защемление–защемление» (0.8 · 27.6)
+k_Nc = Nc / n_винта,  норма ≥ 1.5</span>
+        <p><b class="lbl">Почему так:</b> из балочной теории собственная частота
+        ω = (λ_б/L)²·√(EI/ρA), откуда Nc = 1.235·10⁷·λ_б²·d1/L². При λ_б = π; 3.927; 4.730
+        получаются коэффициенты 12.2; 19.0; 27.6. В каталогах принято брать 80 % от
+        теоретической частоты — отсюда рабочие 15.1 и 21.9.</p>
+        <p class="cav">Длина L берётся из поля «Длина винта между опорами»; если там 0 или пусто —
+        подставляется рабочий ход. Указывайте свободную длину между опорами (с учётом вылета
+        гайки): по ходу расчёт консервативен при длинных вылетах и оптимистичен при защемлении
+        обеих опор.</p>
+      </div>
+
+      <div class="mcard">
+        <h3>8. Устойчивость винта (Эйлер, продольный изгиб)</h3>
+        <span class="frm">F_кр = π² · E · I / L² ,  I = π · d1⁴ / 64 ,  E = 2.1·10⁵ МПа
+→ F_кр = 1.0174·10⁵ · d1⁴ / L²   [Н], схема «шарнир–шарнир»
+k_Эйл = F_кр / (f_сжатие · 9.81),  норма ≥ 2.0</span>
+        <p><b class="lbl">Почему так:</b> классическая формула Эйлера для стального винта;
+        подстановка I и E даёт π³·E/64 = 101 738 (в ранних версиях округлялось до 1.0·10⁵,
+        что занижало критическую силу на 1.7 %). Схема «шарнир–шарнир» выбрана сознательно
+        консервативной — без коэффициента заделки.</p>
+        <p class="cav">Как и Nc, использует расчётную длину L из поля «Длина винта между опорами»
+        (0 → рабочий ход). Это единственный «мягкий» параметр обоих критериев: указывайте
+        реальную межопорную длину.</p>
+      </div>
+
+      <div class="mcard">
+        <h3>9. Ресурс червячного редуктора — износ бронзового венца (закон Архарда)</h3>
+        <span class="frm">Момент от нагрузки:
+T_винт = f_работа · k_safe · 9.81 · (P/1000) / (2π · η_bs_f)
+T_червяк = T_винт / (i2 · η2_f)   [мультипликатор i2&lt;1 → момент БОЛЬШЕ]
+
+Допустимый момент при текущих оборотах:
+M2n(n) = M2n · interp{750:×1.10, 1500:×1.00, 2000:×0.90}
+
+Использование:  util = T_червяк / M2n(n)   (&gt;100% = вне паспорта)
+
+Износ и ресурс:
+износ за оборот ∝ M   (путь скольжения задан геометрией)
+износ за час    ∝ M · n1
+L = L0 · (M2n(n)/T_червяк)^EXP · (n1n / n1)    [ч]
+
+EXP = 1 — износ бронзы (Архард, консервативно)
+EXP = 3 — усталостный питтинг
+
+Скольжение: v_s = π · d_червяка · n1 / (60 · cos γ) ≈ π·d·n1/60
+            (γ — угол подъёма винтовой линии, для однозаходных мал; лимит пары ~8–10 м/с)
+Пик: T_пик = m_пик · i1 · η1_f  ≤  M2max</span>
+        <p><b class="lbl">Почему так:</b> по Архарду износ пропорционален нагрузке и пути скольжения.
+        За один оборот червяка путь скольжения фиксирован геометрией, поэтому износ за оборот
+        зависит только от момента и НЕ растёт с оборотами (в пределах паспорта материал не
+        деградирует). Уменьшение ресурса в часах при росте оборотов — это просто большее число
+        оборотов в час, а не ускоренный износ на оборот. Выход за n1max — красный флаг:
+        там модель экстраполируется и подключаются нагрев и риск заедания.</p>
+        <p><b class="lbl">Пример (БЫЛО, NMRV 063):</b> T_червяк = 42.9 Н·м; при 3000 об/мин M2n(n)=126,
+        util = 34%; износ за час = (42.9/140)·(3000/1500) = 0.61 от паспортного — т.е. на 39%
+        МЕНЬШЕ износа в час, чем в паспортной точке (нагрузка перевешивает обороты), но в 2 раза
+        больше, чем тот же момент на 1500 об/мин. Ресурс ≈ 22 000 ч (EXP=1).</p>
+        <p class="cav">Кривая M2n(n), L0 = 15 000 ч и n1max = 2000 об/мин — типовые значения для NMRV,
+        не паспортные. Подтвердить по каталогу производителя; при получении реальной кривой
+        отредактируйте m2speed в WORM_LIFE_DB. Показатель EXP: реальный механизм износа бронзы
+        лежит между 1 (абразивно-адгезионный) и 3 (питтинг) — для отчёта берите 1.</p>
+      </div>
+
+      <div class="mcard">
+        <h3>10. Контрольная проверка (пресет «БЫЛО», ручной пересчёт)</h3>
+        <span class="frm">n_винта = 3000/40 = 75 об/мин;  v = 75·20/60 = 25 мм/с;  t = 32 с
+T_винт = 3.2·40·0.60 = 76.8 Н·м
+F = 2π·76.8·0.90/0.020 = 21 715 Н = 2213 кгс → k = 1.79
+сервоудержание: мотор 2π·9.6·40/(0.020·0.35·0.85) = 405 кН → 41 336 кгс;
+                редуктор 2π·260/(0.020·0.85) = 96.1 кН → 9 796 кгс  ← лимитирует
+тормоз: T = 1236·9.81·0.020·0.85/2π = 32.8 Н·м → на моторе 0.29 Н·м (запас 13.9×)
+погрешность: 0.008·2.667 + (30/21600)·20 + 0.015 = 0.064 мм
+Nc = 15.1·10⁷·35.5/800² = 8376 об/мин (k = 112×)
+Эйлер = 1.0174·10⁵·35.5⁴/800² = 252.5 кН = 25 738 кгс (k = 32.4)
+червяк: T = 1236·9.81·0.020/(2π·0.90) = 42.9 Н·м</span>
+        <p><b class="lbl">Назначение:</b> любой результат в таблице можно воспроизвести по формулам
+        выше на калькуляторе. Если цифра не сходится — это баг, сообщите.</p>
+      </div>
+
+      <div class="mcard">
+        <h3>11. Ресурс ШВП по грузоподъёмности (C, C₀)</h3>
+        <span class="frm">P_экв = F_осевая · f_life          [Н]
+L10    = (Ca / P_экв)³ · 10⁶        [оборотов]
+Ресурс = L10 · P                    [км]
+Ресурс = L10 / (n_винта · 60)       [ч]
+k_ст   = C0 / F_max,  норма ≥ 2.0</span>
+        <p><b class="lbl">Почему так:</b> динамическая грузоподъёмность Ca — нагрузка, при которой
+        90 % гаек выдерживают 10⁶ оборотов (L10, ISO 3408). Формула кубическая: снижение
+        нагрузки вдвое даёт ресурс ×8. Отсюда важность статического запаса C0: он ограничивает
+        смятие дорожек при пиковых нагрузках в покое.</p>
+        <p><b class="lbl">Коэффициент f_life</b> учитывает условия эксплуатации и преднатяг:
+        преднатянутые гайки (классы C1…C5) повышают эквивалентную нагрузку; типовое
+        значение 1.2…1.5. Значения Ca/C₀ — ориентировочные, подтвердить по каталогу.</p>
+        <p class="cav">Модель даёт ресурс на отказ (L10), а не гарантированный срок; не
+        учитывает загрязнение, смазку и вибрацию — на практике ресурс снижается.</p>
+      </div>
+
+      <div class="mcard">
+        <h3>12. Кинематика наведения, динамика и тепловой режим</h3>
+        <span class="frm">J_прив = J_мот + (J_швп + m_подв·(P/2π)²) / i_итог²   [кг·м²]
+ε_мот  = a_лин · i_итог / (P/2π)                    [рад/с²]
+T_разг = J_прив · ε_мот
+T_стат = F_осевая · (P/2π) / (i_итог · η_швп · η1 · η2)
+T_потр = T_стат + T_разг ≤ m_пик   (запас ≥ 1.2)
+
+Профиль хода (трапеция/треугольник): t₁, t₂, t₃
+T_rms  = √[(T₁²t₁ + T₂²t₂ + T₃²t₃) / t_цикл]      [тепловой]
+k_нагр = m_ном / T_rms ≥ 1.0</span>
+        <p><b class="lbl">Почему так:</b> вращение мотора приводится к движению ноги через
+        i_итог и шаг P. Инерция подвижной массы m_подв пересчитывается в эквивалентный момент
+        как m·(P/2π)² и делится на i². Пиковый момент мотора должен перекрывать сумму
+        статического момента и момента разгона, иначе привод не разгонится.</p>
+        <p><b class="lbl">RMS-момент</b> за цикл (с учётом ПВ — доли времени движения)
+        определяет нагрев мотора; сравнивается с номинальным (длительным) моментом.
+        Профиль хода строится по достижимой скорости, ограниченной требуемой.</p>
+        <p class="cav">J_мот и J_швп — по паспорту/чертежу; для трубчатых винтов J_швп ниже
+        сплошных. Значения по умолчанию — типовые.</p>
+      </div>
+
+      <div class="mcard">
+        <h3>13. Распределение нагрузки по ногам гексапода</h3>
+        <span class="frm">N_осевая = W · cosθ / n_ног
+M_опр   = W · sinθ · H_ЦМ
+N_момент = M_опр / (3R)
+N_max  = N_осевая + N_момент      [наиболее нагруженная нога]
+k_нога = f_work / N_max,  норма ≥ 1.0</span>
+        <p><b class="lbl">Почему так:</b> вес подвижной части W раскладывается на осевую
+        составляющую (сжимает все ноги) и составляющую в плоскости платформы, которая при
+        отклонении на угол θ даёт момент опрокидывания относительно пояса ног. Момент
+        воспринимается осевыми усилиями ног; для правильного шестиугольника радиусом R
+        сумма квадратов плеч равна 3R², отсюда N_момент = M/(3R).</p>
+        <p class="cav">Упрощённая (2D) оценка: предполагаются вертикальные ноги правильного
+        шестиугольника и симметричная нагрузка. Для точного распределения (произвольная поза,
+        ветер, динамика) нужна полная кинематика гексапода. Сравните N_max с полем «Рабочая
+        нагрузка на 1 ЛП»: если N_max &gt; f_work, задайте f_work ≥ N_max.</p>
+      </div>
+
+      <div class="mcard">
+        <h3>14. Влияние напряжения питания на обороты</h3>
+        <span class="frm">n_раб = n_пасп · (U_пит / U_пасп)        [об/мин]
+ограничение сверху: n_раб ≤ n_max
+U_пасп (база): AKM заданы при 240 В</span>
+        <p><b class="lbl">Почему так:</b> скорость двигателя ограничена напряжением шины и противо-ЭДС:
+        E = Ke·n, а максимальная скорость ≈ U_шины / Ke. Поэтому при неизменной обмотке обороты
+        пропорциональны питающему напряжению. Для AKM каталог прямо указывает, что обмотки
+        рассчитаны на 75 Vdc / 120 / 240 / 400 / 480 Vac, а мануал AKM приводит номинальные обороты
+        отдельно для UN = 115 / 230 / 400 / 480 В — т.е. при 120 вместо 240 В обороты ≈ вдвое ниже.</p>
+        <p class="cav">Модель линейная (первое приближение): не учитывает падение напряжения на обмотке,
+        насыщение и границы привода, поэтому реальные обороты на 1–5 % ниже расчётных. Значения
+        «Напряжение паспорта» и «Макс. обороты» — из базы двигателя; подтвердить по каталогу.
+        Источники: Kollmorgen AKM Selection Guide; мануал AKM (таблицы UN = 115/230/400/480 В);
+        связь E = Ke·n (противо-ЭДС).</p>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<footer>
+  Проверка технических характеристик линейного привода ОПУ типа гексапод ·
+  Предварительная инженерная оценка, не проектная проверка и не сертификат безопасности ·
+  Цены ориентировочные, руб. с НДС. Все формулы и допущения — на вкладке «Методика»,
+  методика стоимости — на вкладке «Цены».<br>
+  Паспортная база C/C₀: каталог HIWIN, peeled ballscrews, одиночная цилиндрическая гайка ZE. Для сочетаний
+  без точного совпадения в каталоге значения не заданы. Корневой диаметр d1 — проектная оценка, подтвердить
+  по чертежу поставщика.<br>
+  Проверки критической скорости Nc и устойчивости по Эйлеру используют расчётную длину из поля
+  «Длина винта между опорами» (при 0 подставляется рабочий ход — консервативно при вылете гайки).
+  Сила Эйлера считается по схеме «шарнир–шарнир» без коэффициента заделки (F_кр = 1.0174·10⁵·d1⁴/L²),
+  критическая скорость — по коэффициентам λ = 12.2 / 15.1 / 21.9 (0.8 от теоретических 19.0 и 27.6).<br>
+  Сервоудержание считается как минимум двух независимых ветвей: по пиковому моменту мотора и по
+  паспортному пределу редуктора m_lim1 на его выходном валу — момент на выходе редуктора нельзя
+  подставлять в формулу для момента на валу мотора.<br>
+  Ресурс червячного редуктора — износная модель (Архард): износ за оборот ∝ моменту и от оборотов в
+  паспортных пределах не зависит; L = L0·(M2n(n)/M)^EXP·(n1n/n), EXP=1 (износ) или 3 (питтинг).
+  Кривая M2n(n1), L0 = 15 000 ч и n1max = 2000 об/мин — типовые для NMRV. Люфт червячной ступени по
+  умолчанию 30 угл. минут. ВСЕ параметры ресурса подтвердить по каталогу конкретного производителя.
+</footer>
+
+<script>
+/* ================= СПРАВОЧНИКИ ================= */
+/* ================= ПАСПОРТА ДВИГАТЕЛЕЙ =================
+   Источник: Kollmorgen «AKM Installation» гл.7.6 (стр.181–182) и гл.8.4 «Radial Forces AKM4» (стр.200), June 2021.
+   Варианты исполнения по напряжениям (в списке «Модель двигателя») — свой u_ref/n_rated/m_rated на каждый.
+   ВАЖНО: момент СТОЙЛА m_cs (ΔT=100K) от напряжения НЕ зависит (T=Kt·I = f(ток)); а НОМИНАЛЬНЫЙ момент при
+   скорости ЗАВИСИТ от напряжения: выше U → выше ном. обороты и НИЖЕ ном. момент. Поле «Номинальный момент» = mV[U].
+   Поля: nV/mV/pV — ном. обороты(об/мин)/момент(Н·м)/мощность(кВт) по напряжениям; n_max — макс. обороты;
+     m_cs/I_cs — стойло ΔT=100K; m_peak/I_peak — пик; m_brk — тормоз Н*м; Kt, Ke, R25, L;
+     MR — трение покоя (Н·м), tTH — терм. постоянная (мин), FR/FA — макс. рад./осевая нагрузка (Н);
+     J (кг·м²), mass (кг), frame (мм), poles; volt; price. */
+const MOTOR_DB = {
+  "Сервопривод ТехИндустрия (3000 об/мин, 3.2 Н*м, тормоз 4.0 Н*м) — 550 000 ₽ с НДС":
+    {n_rated:3000.0, n_max:null, m_cs:3.20, m_peak:9.60, m_brk:4.0, J:null, mass:null,
+     frame:null, poles:null, volt:"230/400 В (уточнить)", fb:null, ip:null, I_cs:null, I_peak:null, price:550000.0},
+  "Kollmorgen AKM41C · 230 VAC (Ø70, 1.88 Н*м, 1200 об/мин) — 300 000 ₽ с НДС":
+    {n_rated:1200, u_ref:230, n_max:6000, nV:{230:1200,400:3000,480:3500}, mV:{230:1.88,400:1.77,480:1.74}, pV:{230:0.24,400:0.56,480:0.64},
+     m_cs:1.95, I_cs:1.46, m_peak:6.12, I_peak:5.8,
+     m_brk:6.0, Kt:1.34, Ke:86.3, R25:21.3, L:66.1,
+     MR:0.014, tTH:13, FR:500, FA:1400,
+     J:0.000081, mass:2.44, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:300000},
+  "Kollmorgen AKM41C · 400 VAC (Ø70, 1.77 Н*м, 3000 об/мин) — 300 000 ₽ с НДС":
+    {n_rated:3000, u_ref:400, n_max:6000, nV:{230:1200,400:3000,480:3500}, mV:{230:1.88,400:1.77,480:1.74}, pV:{230:0.24,400:0.56,480:0.64},
+     m_cs:1.95, I_cs:1.46, m_peak:6.12, I_peak:5.8,
+     m_brk:6.0, Kt:1.34, Ke:86.3, R25:21.3, L:66.1,
+     MR:0.014, tTH:13, FR:500, FA:1400,
+     J:0.000081, mass:2.44, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:300000},
+  "Kollmorgen AKM41C · 480 VAC (Ø70, 1.74 Н*м, 3500 об/мин) — 300 000 ₽ с НДС":
+    {n_rated:3500, u_ref:480, n_max:6000, nV:{230:1200,400:3000,480:3500}, mV:{230:1.88,400:1.77,480:1.74}, pV:{230:0.24,400:0.56,480:0.64},
+     m_cs:1.95, I_cs:1.46, m_peak:6.12, I_peak:5.8,
+     m_brk:6.0, Kt:1.34, Ke:86.3, R25:21.3, L:66.1,
+     MR:0.014, tTH:13, FR:500, FA:1400,
+     J:0.000081, mass:2.44, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:300000},
+  "Kollmorgen AKM41E · 115 VAC (Ø70, 1.94 Н*м, 1200 об/мин) — 305 000 ₽ с НДС":
+    {n_rated:1200, u_ref:115, n_max:6000, nV:{115:1200,230:3000,400:6000}, mV:{115:1.94,230:1.82,400:1.58}, pV:{115:0.24,230:0.57,400:0.99},
+     m_cs:2.02, I_cs:2.85, m_peak:6.28, I_peak:11.4,
+     m_brk:6.0, Kt:0.71, Ke:45.6, R25:6.02, L:18.4,
+     MR:0.014, tTH:13, FR:500, FA:1400,
+     J:0.000081, mass:2.44, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:305000},
+  "Kollmorgen AKM41E · 230 VAC (Ø70, 1.82 Н*м, 3000 об/мин) — 305 000 ₽ с НДС":
+    {n_rated:3000, u_ref:230, n_max:6000, nV:{115:1200,230:3000,400:6000}, mV:{115:1.94,230:1.82,400:1.58}, pV:{115:0.24,230:0.57,400:0.99},
+     m_cs:2.02, I_cs:2.85, m_peak:6.28, I_peak:11.4,
+     m_brk:6.0, Kt:0.71, Ke:45.6, R25:6.02, L:18.4,
+     MR:0.014, tTH:13, FR:500, FA:1400,
+     J:0.000081, mass:2.44, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:305000},
+  "Kollmorgen AKM41E · 400 VAC (Ø70, 1.58 Н*м, 6000 об/мин) — 305 000 ₽ с НДС":
+    {n_rated:6000, u_ref:400, n_max:6000, nV:{115:1200,230:3000,400:6000}, mV:{115:1.94,230:1.82,400:1.58}, pV:{115:0.24,230:0.57,400:0.99},
+     m_cs:2.02, I_cs:2.85, m_peak:6.28, I_peak:11.4,
+     m_brk:6.0, Kt:0.71, Ke:45.6, R25:6.02, L:18.4,
+     MR:0.014, tTH:13, FR:500, FA:1400,
+     J:0.000081, mass:2.44, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:305000},
+  "Kollmorgen AKM41H · 75 VDC (Ø70, 1.99 Н*м, 1000 об/мин) — 310 000 ₽ с НДС":
+    {n_rated:1000, u_ref:75, n_max:6000, nV:{75:1000,115:3000,230:6000}, mV:{75:1.99,115:1.86,230:1.62}, pV:{75:0.21,115:0.58,230:1.02},
+     m_cs:2.06, I_cs:5.6, m_peak:6.36, I_peak:22.4,
+     m_brk:6.0, Kt:0.37, Ke:23.7, R25:1.56, L:5.0,
+     MR:0.014, tTH:13, FR:500, FA:1400,
+     J:0.000081, mass:2.44, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:310000},
+  "Kollmorgen AKM41H · 115 VAC (Ø70, 1.86 Н*м, 3000 об/мин) — 310 000 ₽ с НДС":
+    {n_rated:3000, u_ref:115, n_max:6000, nV:{75:1000,115:3000,230:6000}, mV:{75:1.99,115:1.86,230:1.62}, pV:{75:0.21,115:0.58,230:1.02},
+     m_cs:2.06, I_cs:5.6, m_peak:6.36, I_peak:22.4,
+     m_brk:6.0, Kt:0.37, Ke:23.7, R25:1.56, L:5.0,
+     MR:0.014, tTH:13, FR:500, FA:1400,
+     J:0.000081, mass:2.44, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:310000},
+  "Kollmorgen AKM41H · 230 VAC (Ø70, 1.62 Н*м, 6000 об/мин) — 310 000 ₽ с НДС":
+    {n_rated:6000, u_ref:230, n_max:6000, nV:{75:1000,115:3000,230:6000}, mV:{75:1.99,115:1.86,230:1.62}, pV:{75:0.21,115:0.58,230:1.02},
+     m_cs:2.06, I_cs:5.6, m_peak:6.36, I_peak:22.4,
+     m_brk:6.0, Kt:0.37, Ke:23.7, R25:1.56, L:5.0,
+     MR:0.014, tTH:13, FR:500, FA:1400,
+     J:0.000081, mass:2.44, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:310000},
+  "Kollmorgen AKM42C · 400 VAC (Ø70, 3.10 Н*м, 1500 об/мин) — 325 000 ₽ с НДС":
+    {n_rated:1500, u_ref:400, n_max:6000, nV:{400:1500,480:2000}, mV:{400:3.1,480:3.02}, pV:{400:0.49,480:0.63},
+     m_cs:3.35, I_cs:1.4, m_peak:11.3, I_peak:5.6,
+     m_brk:6.0, Kt:2.4, Ke:154.0, R25:27.5, L:97.4,
+     MR:0.026, tTH:17, FR:500, FA:1400,
+     J:0.000150, mass:3.39, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:325000},
+  "Kollmorgen AKM42C · 480 VAC (Ø70, 3.02 Н*м, 2000 об/мин) — 325 000 ₽ с НДС":
+    {n_rated:2000, u_ref:480, n_max:6000, nV:{400:1500,480:2000}, mV:{400:3.1,480:3.02}, pV:{400:0.49,480:0.63},
+     m_cs:3.35, I_cs:1.4, m_peak:11.3, I_peak:5.6,
+     m_brk:6.0, Kt:2.4, Ke:154.0, R25:27.5, L:97.4,
+     MR:0.026, tTH:17, FR:500, FA:1400,
+     J:0.000150, mass:3.39, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:325000},
+  "Kollmorgen AKM42E · 230 VAC (Ø70, 3.12 Н*м, 1800 об/мин) — 330 000 ₽ с НДС":
+    {n_rated:1800, u_ref:230, n_max:6000, nV:{230:1800,400:3500,480:4000}, mV:{230:3.12,400:2.81,480:2.72}, pV:{230:0.59,400:1.03,480:1.14},
+     m_cs:3.42, I_cs:2.74, m_peak:11.3, I_peak:11.0,
+     m_brk:6.0, Kt:1.26, Ke:80.9, R25:7.78, L:26.8,
+     MR:0.026, tTH:17, FR:500, FA:1400,
+     J:0.000150, mass:3.39, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:330000},
+  "Kollmorgen AKM42E · 400 VAC (Ø70, 2.81 Н*м, 3500 об/мин) — 330 000 ₽ с НДС":
+    {n_rated:3500, u_ref:400, n_max:6000, nV:{230:1800,400:3500,480:4000}, mV:{230:3.12,400:2.81,480:2.72}, pV:{230:0.59,400:1.03,480:1.14},
+     m_cs:3.42, I_cs:2.74, m_peak:11.3, I_peak:11.0,
+     m_brk:6.0, Kt:1.26, Ke:80.9, R25:7.78, L:26.8,
+     MR:0.026, tTH:17, FR:500, FA:1400,
+     J:0.000150, mass:3.39, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:330000},
+  "Kollmorgen AKM42E · 480 VAC (Ø70, 2.72 Н*м, 4000 об/мин) — 330 000 ₽ с НДС":
+    {n_rated:4000, u_ref:480, n_max:6000, nV:{230:1800,400:3500,480:4000}, mV:{230:3.12,400:2.81,480:2.72}, pV:{230:0.59,400:1.03,480:1.14},
+     m_cs:3.42, I_cs:2.74, m_peak:11.3, I_peak:11.0,
+     m_brk:6.0, Kt:1.26, Ke:80.9, R25:7.78, L:26.8,
+     MR:0.026, tTH:17, FR:500, FA:1400,
+     J:0.000150, mass:3.39, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:330000},
+  "Kollmorgen AKM42G · 230 VAC (Ø70, 2.90 Н*м, 3500 об/мин) — 335 000 ₽ с НДС":
+    {n_rated:3500, u_ref:230, n_max:6000, nV:{230:3500,400:6000}, mV:{230:2.9,400:2.35}, pV:{230:1.06,400:1.48},
+     m_cs:3.53, I_cs:4.8, m_peak:11.5, I_peak:19.2,
+     m_brk:6.0, Kt:0.74, Ke:47.5, R25:2.51, L:9.2,
+     MR:0.026, tTH:17, FR:500, FA:1400,
+     J:0.000150, mass:3.39, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:335000},
+  "Kollmorgen AKM42G · 400 VAC (Ø70, 2.35 Н*м, 6000 об/мин) — 335 000 ₽ с НДС":
+    {n_rated:6000, u_ref:400, n_max:6000, nV:{230:3500,400:6000}, mV:{230:2.9,400:2.35}, pV:{230:1.06,400:1.48},
+     m_cs:3.53, I_cs:4.8, m_peak:11.5, I_peak:19.2,
+     m_brk:6.0, Kt:0.74, Ke:47.5, R25:2.51, L:9.2,
+     MR:0.026, tTH:17, FR:500, FA:1400,
+     J:0.000150, mass:3.39, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:335000},
+  "Kollmorgen AKM42J · 115 VAC (Ø70, 3.03 Н*м, 3000 об/мин) — 340 000 ₽ с НДС":
+    {n_rated:3000, u_ref:115, n_max:6000, nV:{115:3000,230:6000}, mV:{115:3.03,230:2.38}, pV:{115:0.95,230:1.5},
+     m_cs:3.56, I_cs:8.4, m_peak:11.6, I_peak:33.6,
+     m_brk:6.0, Kt:0.43, Ke:27.5, R25:0.8, L:3.1,
+     MR:0.026, tTH:17, FR:500, FA:1400,
+     J:0.000150, mass:3.39, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:340000},
+  "Kollmorgen AKM42J · 230 VAC (Ø70, 2.38 Н*м, 6000 об/мин) — 340 000 ₽ с НДС":
+    {n_rated:6000, u_ref:230, n_max:6000, nV:{115:3000,230:6000}, mV:{115:3.03,230:2.38}, pV:{115:0.95,230:1.5},
+     m_cs:3.56, I_cs:8.4, m_peak:11.6, I_peak:33.6,
+     m_brk:6.0, Kt:0.43, Ke:27.5, R25:0.8, L:3.1,
+     MR:0.026, tTH:17, FR:500, FA:1400,
+     J:0.000150, mass:3.39, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:340000},
+  "Kollmorgen AKM43E · 230 VAC (Ø70, 4.24 Н*м, 1500 об/мин) — 355 000 ₽ с НДС":
+    {n_rated:1500, u_ref:230, n_max:6000, nV:{230:1500,400:2500,480:3000}, mV:{230:4.24,400:3.92,480:3.76}, pV:{230:0.67,400:1.03,480:1.8},
+     m_cs:4.7, I_cs:2.76, m_peak:15.9, I_peak:11.0,
+     m_brk:6.0, Kt:1.72, Ke:111.0, R25:8.61, L:32.6,
+     MR:0.038, tTH:20, FR:500, FA:1400,
+     J:0.000210, mass:4.35, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:355000},
+  "Kollmorgen AKM43E · 400 VAC (Ø70, 3.92 Н*м, 2500 об/мин) — 355 000 ₽ с НДС":
+    {n_rated:2500, u_ref:400, n_max:6000, nV:{230:1500,400:2500,480:3000}, mV:{230:4.24,400:3.92,480:3.76}, pV:{230:0.67,400:1.03,480:1.8},
+     m_cs:4.7, I_cs:2.76, m_peak:15.9, I_peak:11.0,
+     m_brk:6.0, Kt:1.72, Ke:111.0, R25:8.61, L:32.6,
+     MR:0.038, tTH:20, FR:500, FA:1400,
+     J:0.000210, mass:4.35, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:355000},
+  "Kollmorgen AKM43E · 480 VAC (Ø70, 3.76 Н*м, 3000 об/мин) — 355 000 ₽ с НДС":
+    {n_rated:3000, u_ref:480, n_max:6000, nV:{230:1500,400:2500,480:3000}, mV:{230:4.24,400:3.92,480:3.76}, pV:{230:0.67,400:1.03,480:1.8},
+     m_cs:4.7, I_cs:2.76, m_peak:15.9, I_peak:11.0,
+     m_brk:6.0, Kt:1.72, Ke:111.0, R25:8.61, L:32.6,
+     MR:0.038, tTH:20, FR:500, FA:1400,
+     J:0.000210, mass:4.35, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:355000},
+  "Kollmorgen AKM43G · 230 VAC (Ø70, 4.00 Н*м, 2500 об/мин) — 365 000 ₽ с НДС":
+    {n_rated:2500, u_ref:230, n_max:6000, nV:{230:2500,400:5000,480:6000}, mV:{230:4.0,400:3.01,480:2.57}, pV:{230:1.05,400:1.58,480:1.61},
+     m_cs:4.8, I_cs:4.87, m_peak:16.1, I_peak:19.5,
+     m_brk:6.0, Kt:0.99, Ke:63.9, R25:2.61, L:10.8,
+     MR:0.038, tTH:20, FR:500, FA:1400,
+     J:0.000210, mass:4.35, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:365000},
+  "Kollmorgen AKM43G · 400 VAC (Ø70, 3.01 Н*м, 5000 об/мин) — 365 000 ₽ с НДС":
+    {n_rated:5000, u_ref:400, n_max:6000, nV:{230:2500,400:5000,480:6000}, mV:{230:4.0,400:3.01,480:2.57}, pV:{230:1.05,400:1.58,480:1.61},
+     m_cs:4.8, I_cs:4.87, m_peak:16.1, I_peak:19.5,
+     m_brk:6.0, Kt:0.99, Ke:63.9, R25:2.61, L:10.8,
+     MR:0.038, tTH:20, FR:500, FA:1400,
+     J:0.000210, mass:4.35, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:365000},
+  "Kollmorgen AKM43G · 480 VAC (Ø70, 2.57 Н*м, 6000 об/мин) — 365 000 ₽ с НДС":
+    {n_rated:6000, u_ref:480, n_max:6000, nV:{230:2500,400:5000,480:6000}, mV:{230:4.0,400:3.01,480:2.57}, pV:{230:1.05,400:1.58,480:1.61},
+     m_cs:4.8, I_cs:4.87, m_peak:16.1, I_peak:19.5,
+     m_brk:6.0, Kt:0.99, Ke:63.9, R25:2.61, L:10.8,
+     MR:0.038, tTH:20, FR:500, FA:1400,
+     J:0.000210, mass:4.35, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:365000},
+  "Kollmorgen AKM43K · 115 VAC (Ø70, 4.08 Н*м, 2500 об/мин) — 375 000 ₽ с НДС":
+    {n_rated:2500, u_ref:115, n_max:6000, nV:{115:2500,230:6000}, mV:{115:4.08,230:2.62}, pV:{115:1.07,230:1.65},
+     m_cs:4.9, I_cs:9.6, m_peak:16.4, I_peak:38.4,
+     m_brk:6.0, Kt:0.52, Ke:33.2, R25:0.74, L:2.9,
+     MR:0.038, tTH:20, FR:500, FA:1400,
+     J:0.000210, mass:4.35, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:375000},
+  "Kollmorgen AKM43K · 230 VAC (Ø70, 2.62 Н*м, 6000 об/мин) — 375 000 ₽ с НДС":
+    {n_rated:6000, u_ref:230, n_max:6000, nV:{115:2500,230:6000}, mV:{115:4.08,230:2.62}, pV:{115:1.07,230:1.65},
+     m_cs:4.9, I_cs:9.6, m_peak:16.4, I_peak:38.4,
+     m_brk:6.0, Kt:0.52, Ke:33.2, R25:0.74, L:2.9,
+     MR:0.038, tTH:20, FR:500, FA:1400,
+     J:0.000210, mass:4.35, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:375000},
+  "Kollmorgen AKM44E · 230 VAC (Ø70, 5.22 Н*м, 1200 об/мин) — 385 000 ₽ с НДС":
+    {n_rated:1200, u_ref:230, n_max:6000, nV:{230:1200,400:2000,480:2500}, mV:{230:5.22,400:4.8,480:4.56}, pV:{230:0.66,400:1.01,480:1.19},
+     m_cs:5.76, I_cs:2.9, m_peak:19.9, I_peak:11.4,
+     m_brk:6.0, Kt:2.04, Ke:132.0, R25:8.08, L:33.9,
+     MR:0.05, tTH:24, FR:500, FA:1400,
+     J:0.000270, mass:5.3, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:385000},
+  "Kollmorgen AKM44E · 400 VAC (Ø70, 4.80 Н*м, 2000 об/мин) — 385 000 ₽ с НДС":
+    {n_rated:2000, u_ref:400, n_max:6000, nV:{230:1200,400:2000,480:2500}, mV:{230:5.22,400:4.8,480:4.56}, pV:{230:0.66,400:1.01,480:1.19},
+     m_cs:5.76, I_cs:2.9, m_peak:19.9, I_peak:11.4,
+     m_brk:6.0, Kt:2.04, Ke:132.0, R25:8.08, L:33.9,
+     MR:0.05, tTH:24, FR:500, FA:1400,
+     J:0.000270, mass:5.3, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:385000},
+  "Kollmorgen AKM44E · 480 VAC (Ø70, 4.56 Н*м, 2500 об/мин) — 385 000 ₽ с НДС":
+    {n_rated:2500, u_ref:480, n_max:6000, nV:{230:1200,400:2000,480:2500}, mV:{230:5.22,400:4.8,480:4.56}, pV:{230:0.66,400:1.01,480:1.19},
+     m_cs:5.76, I_cs:2.9, m_peak:19.9, I_peak:11.4,
+     m_brk:6.0, Kt:2.04, Ke:132.0, R25:8.08, L:33.9,
+     MR:0.05, tTH:24, FR:500, FA:1400,
+     J:0.000270, mass:5.3, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:385000},
+  "Kollmorgen AKM44G · 230 VAC (Ø70, 4.90 Н*м, 2000 об/мин) — 395 000 ₽ с НДС":
+    {n_rated:2000, u_ref:230, n_max:6000, nV:{230:2000,400:4000,480:5000}, mV:{230:4.9,400:3.76,480:3.19}, pV:{230:1.03,400:1.57,480:1.67},
+     m_cs:5.88, I_cs:5.0, m_peak:20.3, I_peak:20.0,
+     m_brk:6.0, Kt:1.19, Ke:76.6, R25:2.8, L:11.5,
+     MR:0.05, tTH:24, FR:500, FA:1400,
+     J:0.000270, mass:5.3, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:395000},
+  "Kollmorgen AKM44G · 400 VAC (Ø70, 3.76 Н*м, 4000 об/мин) — 395 000 ₽ с НДС":
+    {n_rated:4000, u_ref:400, n_max:6000, nV:{230:2000,400:4000,480:5000}, mV:{230:4.9,400:3.76,480:3.19}, pV:{230:1.03,400:1.57,480:1.67},
+     m_cs:5.88, I_cs:5.0, m_peak:20.3, I_peak:20.0,
+     m_brk:6.0, Kt:1.19, Ke:76.6, R25:2.8, L:11.5,
+     MR:0.05, tTH:24, FR:500, FA:1400,
+     J:0.000270, mass:5.3, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:395000},
+  "Kollmorgen AKM44G · 480 VAC (Ø70, 3.19 Н*м, 5000 об/мин) — 395 000 ₽ с НДС":
+    {n_rated:5000, u_ref:480, n_max:6000, nV:{230:2000,400:4000,480:5000}, mV:{230:4.9,400:3.76,480:3.19}, pV:{230:1.03,400:1.57,480:1.67},
+     m_cs:5.88, I_cs:5.0, m_peak:20.3, I_peak:20.0,
+     m_brk:6.0, Kt:1.19, Ke:76.6, R25:2.8, L:11.5,
+     MR:0.05, tTH:24, FR:500, FA:1400,
+     J:0.000270, mass:5.3, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:395000},
+  "Kollmorgen AKM44J · 230 VAC (Ø70, 3.84 Н*м, 4000 об/мин) — 400 000 ₽ с НДС":
+    {n_rated:4000, u_ref:230, n_max:6000, nV:{230:4000,400:6000}, mV:{230:3.84,400:2.75}, pV:{230:1.61,400:1.73},
+     m_cs:6.0, I_cs:8.8, m_peak:20.4, I_peak:35.2,
+     m_brk:6.0, Kt:0.69, Ke:44.2, R25:0.94, L:3.8,
+     MR:0.05, tTH:24, FR:500, FA:1400,
+     J:0.000270, mass:5.3, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:400000},
+  "Kollmorgen AKM44J · 400 VAC (Ø70, 2.75 Н*м, 6000 об/мин) — 400 000 ₽ с НДС":
+    {n_rated:6000, u_ref:400, n_max:6000, nV:{230:4000,400:6000}, mV:{230:3.84,400:2.75}, pV:{230:1.61,400:1.73},
+     m_cs:6.0, I_cs:8.8, m_peak:20.4, I_peak:35.2,
+     m_brk:6.0, Kt:0.69, Ke:44.2, R25:0.94, L:3.8,
+     MR:0.05, tTH:24, FR:500, FA:1400,
+     J:0.000270, mass:5.3, frame:70, poles:10,
+     volt:"до 480 VAC", fb:"Resolver/EnDat", ip:"IP65", price:400000}
+};
+/* u_ref задан прямо в записях (230 В для большинства AKM4x). */
+/* [i1, eta1_f, eta1_r, m_str1, m_lim1, backlash1, цена]
+   backlash1 червячных = 30 угл. мин (типовое значение NMRV по умолчанию) */
+const GEARBOX1_DB = {
+  "Червячный NMRV 063 (40:1, стенд 140 Н*м) — 24 000 ₽ с НДС":[40.0,0.60,0.00,140.0,260.0,30.0,24000.0],
+  "Червячный NMRV 050 (40:1, стенд 80 Н*м) — 18 000 ₽ с НДС":[40.0,0.60,0.00,80.0,150.0,30.0,18000.0],
+  "Червячный NMRV 040 (40:1, порог 45 Н*м) — 14 000 ₽ с НДС":[40.0,0.58,0.00,45.0,85.0,30.0,14000.0],
+  "Червячный NMRV 075 (40:1, порог 210 Н*м) — 32 000 ₽ с НДС":[40.0,0.62,0.00,210.0,390.0,30.0,32000.0],
+  "Угловой планетарный АБ090 (5:1) — 58 000 ₽ с НДС":[5.0,0.94,0.92,0.0,180.0,10.0,58000.0],
+  "Угловой планетарный АБ060 (5:1) — 46 000 ₽ с НДС":[5.0,0.94,0.92,0.0,75.0,12.0,46000.0],
+  "Угловой планетарный АБ115 (5:1) — 84 000 ₽ с НДС":[5.0,0.94,0.92,0.0,320.0,8.0,84000.0],
+  "Ременная передача (4.647:1) — 50 000 ₽ с НДС":[4.647,0.96,0.95,0.0,120.0,5.0,50000.0],
+  "Прямой привод без редуктора (1:1) — 0 ₽ с НДС":[1.0,1.00,1.00,0.0,500.0,0.0,0.0]
+};
+const GEARBOX2_DB = {
+  "Отсутствует (прямая муфта 1:1) — 0 ₽ с НДС":[1.0,1.00,1.00,0.0,0.0],
+  "Планетарный мультипликатор (1:8 / i=0.125) — 45 000 ₽ с НДС":[0.125,0.92,0.92,12.0,45000.0],
+  "Планетарный редуктор (5:1) — 38 000 ₽ с НДС":[5.0,0.95,0.94,8.0,38000.0],
+  "Ременная ступень (2:1) — 22 000 ₽ с НДС":[2.0,0.96,0.95,5.0,22000.0]
+};
+/* Ресурс червячных редукторов:
+   M2n — номинальный момент на выходе при n1 = 1500 об/мин; M2max — допускаемый пик;
+   n1n — номинальные обороты; n1max — макс. обороты входа; L0 — базовый ресурс, ч;
+   m2speed — типовая кривая деградации допустимого момента [ [n1, множитель], ... ].
+   Все значения типовые — подтвердить по каталогу производителя. */
+const WORM_LIFE_DB = {
+  "Червячный NMRV 063 (40:1, стенд 140 Н*м) — 24 000 ₽ с НДС":
+    {M2n:140.0, M2max:260.0, n1n:1500.0, n1max:2000.0, L0:15000.0, m2speed:[[750,1.10],[1500,1.00],[2000,0.90]]},
+  "Червячный NMRV 050 (40:1, стенд 80 Н*м) — 18 000 ₽ с НДС":
+    {M2n:80.0, M2max:150.0, n1n:1500.0, n1max:2000.0, L0:15000.0, m2speed:[[750,1.10],[1500,1.00],[2000,0.90]]},
+  "Червячный NMRV 040 (40:1, порог 45 Н*м) — 14 000 ₽ с НДС":
+    {M2n:45.0, M2max:85.0, n1n:1500.0, n1max:2000.0, L0:15000.0, m2speed:[[750,1.10],[1500,1.00],[2000,0.90]]},
+  "Червячный NMRV 075 (40:1, порог 210 Н*м) — 32 000 ₽ с НДС":
+    {M2n:210.0, M2max:390.0, n1n:1500.0, n1max:2000.0, L0:15000.0, m2speed:[[750,1.10],[1500,1.00],[2000,0.90]]}
+};
+/* ШВП: [D, d1, шаг P, η_прям, η_обр, база цены, Ca (дин., Н), C0 (стат., Н)].
+   Ca / C0 — ориентировочные значения для обдирочных ШВП с одиночной гайкой;
+   подтвердить по каталогу производителя. */
+const BALLSCREW_DB = {
+  "ШВП 2505 (Ø25 мм, шаг 5 мм) — база 28 000 ₽ с НДС":[25.0,21.8,5.0,0.90,0.80,28000.0,8500.0,19500.0],
+  "ШВП 2510 (Ø25 мм, шаг 10 мм) — база 30 000 ₽ с НДС":[25.0,21.8,10.0,0.91,0.83,30000.0,9600.0,21500.0],
+  "ШВП 2520 (Ø25 мм, шаг 20 мм) — база 33 000 ₽ с НДС":[25.0,21.8,20.0,0.92,0.86,33000.0,9000.0,20000.0],
+  "ШВП 2525 (Ø25 мм, шаг 25 мм) — база 35 000 ₽ с НДС":[25.0,21.8,25.0,0.92,0.87,35000.0,8800.0,19000.0],
+  "ШВП 3205 (Ø32 мм, шаг 5 мм) — база 42 000 ₽ с НДС":[32.0,28.5,5.0,0.90,0.80,42000.0,13500.0,33000.0],
+  "ШВП 3210 (Ø32 мм, шаг 10 мм) — база 45 000 ₽ с НДС":[32.0,28.5,10.0,0.91,0.83,45000.0,15200.0,36000.0],
+  "ШВП 3220 (Ø32 мм, шаг 20 мм) — база 48 000 ₽ с НДС":[32.0,28.5,20.0,0.92,0.85,48000.0,14300.0,34000.0],
+  "ШВП 3232 (Ø32 мм, шаг 32 мм) — база 52 000 ₽ с НДС":[32.0,28.5,32.0,0.92,0.87,52000.0,13800.0,32000.0],
+  "ШВП 4005 (Ø40 мм, шаг 5 мм) — база 62 000 ₽ с НДС":[40.0,35.5,5.0,0.90,0.80,62000.0,21000.0,54000.0],
+  "ШВП 4010 (Ø40 мм, шаг 10 мм) — база 66 000 ₽ с НДС":[40.0,35.5,10.0,0.91,0.83,66000.0,23500.0,58000.0],
+  "ШВП 4020 (Ø40 мм, шаг 20 мм) — база 70 000 ₽ с НДС":[40.0,35.5,20.0,0.90,0.85,70000.0,22500.0,55000.0],
+  "ШВП 4040 (Ø40 мм, шаг 40 мм) — база 76 000 ₽ с НДС":[40.0,35.5,40.0,0.91,0.87,76000.0,21500.0,52000.0]
+};
+const ACCURACY_DB = {
+  "C1 (прецизионный, с преднатягом, коэф. цены x2.40)":[0.006,0.000,2.40],
+  "C3 (высокоточный, с преднатягом, коэф. цены x1.85)":[0.008,0.000,1.85],
+  "C5 (точный, с преднатягом, коэф. цены x1.45)":[0.018,0.000,1.45],
+  "C7 (катаный стандарт, без преднатяга, коэф. цены x1.00)":[0.050,0.030,1.00],
+  "C10 (транспортный, без преднатяга, коэф. цены x0.85)":[0.210,0.080,0.85]
+};
+const PRESETS = {
+  "Итальянский гексапод 063 + ШВП 4020":{motor:"Сервопривод ТехИндустрия (3000 об/мин, 3.2 Н*м, тормоз 4.0 Н*м) — 550 000 ₽ с НДС",gb1:"Червячный NMRV 063 (40:1, стенд 140 Н*м) — 24 000 ₽ с НДС",gb2:"Отсутствует (прямая муфта 1:1) — 0 ₽ с НДС",bs:"ШВП 4020 (Ø40 мм, шаг 20 мм) — база 70 000 ₽ с НДС",acc:"C3 (высокоточный, с преднатягом, коэф. цены x1.85)",key_bl:0.015,mach_cost:42000.0},
+  "Итальянский гексапод 050 + ШВП 4020":{motor:"Сервопривод ТехИндустрия (3000 об/мин, 3.2 Н*м, тормоз 4.0 Н*м) — 550 000 ₽ с НДС",gb1:"Червячный NMRV 050 (40:1, стенд 80 Н*м) — 18 000 ₽ с НДС",gb2:"Отсутствует (прямая муфта 1:1) — 0 ₽ с НДС",bs:"ШВП 4020 (Ø40 мм, шаг 20 мм) — база 70 000 ₽ с НДС",acc:"C3 (высокоточный, с преднатягом, коэф. цены x1.85)",key_bl:0.015,mach_cost:38000.0},
+  "Итальянский гексапод 050 + ШВП 4040":{motor:"Сервопривод ТехИндустрия (3000 об/мин, 3.2 Н*м, тормоз 4.0 Н*м) — 550 000 ₽ с НДС",gb1:"Червячный NMRV 050 (40:1, стенд 80 Н*м) — 18 000 ₽ с НДС",gb2:"Отсутствует (прямая муфта 1:1) — 0 ₽ с НДС",bs:"ШВП 4040 (Ø40 мм, шаг 40 мм) — база 76 000 ₽ с НДС",acc:"C3 (высокоточный, с преднатягом, коэф. цены x1.85)",key_bl:0.015,mach_cost:38000.0},
+  "Каскад 063 + Мультипликатор 1:8 + ШВП 2505":{motor:"Сервопривод ТехИндустрия (3000 об/мин, 3.2 Н*м, тормоз 4.0 Н*м) — 550 000 ₽ с НДС",gb1:"Червячный NMRV 063 (40:1, стенд 140 Н*м) — 24 000 ₽ с НДС",gb2:"Планетарный мультипликатор (1:8 / i=0.125) — 45 000 ₽ с НДС",bs:"ШВП 2505 (Ø25 мм, шаг 5 мм) — база 28 000 ₽ с НДС",acc:"C3 (высокоточный, с преднатягом, коэф. цены x1.85)",key_bl:0.015,mach_cost:52000.0},
+  "АБ090 (5:1) + ШВП 2505":{motor:"Сервопривод ТехИндустрия (3000 об/мин, 3.2 Н*м, тормоз 4.0 Н*м) — 550 000 ₽ с НДС",gb1:"Угловой планетарный АБ090 (5:1) — 58 000 ₽ с НДС",gb2:"Отсутствует (прямая муфта 1:1) — 0 ₽ с НДС",bs:"ШВП 2505 (Ø25 мм, шаг 5 мм) — база 28 000 ₽ с НДС",acc:"C3 (высокоточный, с преднатягом, коэф. цены x1.85)",key_bl:0.000,mach_cost:34000.0},
+  "Актуатор НПК Барл (ремень 4.647:1 + ШВП 2505)":{motor:"Сервопривод ТехИндустрия (3000 об/мин, 3.2 Н*м, тормоз 4.0 Н*м) — 550 000 ₽ с НДС",gb1:"Ременная передача (4.647:1) — 50 000 ₽ с НДС",gb2:"Отсутствует (прямая муфта 1:1) — 0 ₽ с НДС",bs:"ШВП 2505 (Ø25 мм, шаг 5 мм) — база 28 000 ₽ с НДС",acc:"C3 (высокоточный, с преднатягом, коэф. цены x1.85)",key_bl:0.010,mach_cost:36000.0},
+  "Актуатор Сибирь Мехатроника (ремень 4.647:1 + ШВП 2505 C7)":{motor:"Сервопривод ТехИндустрия (3000 об/мин, 3.2 Н*м, тормоз 4.0 Н*м) — 550 000 ₽ с НДС",gb1:"Ременная передача (4.647:1) — 50 000 ₽ с НДС",gb2:"Отсутствует (прямая муфта 1:1) — 0 ₽ с НДС",bs:"ШВП 2505 (Ø25 мм, шаг 5 мм) — база 28 000 ₽ с НДС",acc:"C7 (катаный стандарт, без преднатяга, коэф. цены x1.00)",key_bl:0.010,mach_cost:32000.0},
+  "Kollmorgen AKM42G + NMRV 063 + ШВП 4020 (C3)":{motor:"Kollmorgen AKM42G · 230 VAC (Ø70, 2.90 Н*м, 3500 об/мин) — 335 000 ₽ с НДС",gb1:"Червячный NMRV 063 (40:1, стенд 140 Н*м) — 24 000 ₽ с НДС",gb2:"Отсутствует (прямая муфта 1:1) — 0 ₽ с НДС",bs:"ШВП 4020 (Ø40 мм, шаг 20 мм) — база 70 000 ₽ с НДС",acc:"C3 (высокоточный, с преднатягом, коэф. цены x1.85)",key_bl:0.015,mach_cost:42000.0},
+  "Kollmorgen AKM41H + ремень 4.647:1 + ШВП 2505 (C7)":{motor:"Kollmorgen AKM41H · 230 VAC (Ø70, 1.62 Н*м, 6000 об/мин) — 310 000 ₽ с НДС",gb1:"Ременная передача (4.647:1) — 50 000 ₽ с НДС",gb2:"Отсутствует (прямая муфта 1:1) — 0 ₽ с НДС",bs:"ШВП 2505 (Ø25 мм, шаг 5 мм) — база 28 000 ₽ с НДС",acc:"C7 (катаный стандарт, без преднатяга, коэф. цены x1.00)",key_bl:0.010,mach_cost:32000.0},
+  "Kollmorgen AKM43G + АБ090 (5:1) + ШВП 3210 (C3)":{motor:"Kollmorgen AKM43G · 230 VAC (Ø70, 4.00 Н*м, 2500 об/мин) — 365 000 ₽ с НДС",gb1:"Угловой планетарный АБ090 (5:1) — 58 000 ₽ с НДС",gb2:"Отсутствует (прямая муфта 1:1) — 0 ₽ с НДС",bs:"ШВП 3210 (Ø32 мм, шаг 10 мм) — база 45 000 ₽ с НДС",acc:"C3 (высокоточный, с преднатягом, коэф. цены x1.85)",key_bl:0.000,mach_cost:34000.0},
+  "Kollmorgen AKM44G + NMRV 075 + ШВП 4010 (C3)":{motor:"Kollmorgen AKM44G · 230 VAC (Ø70, 4.90 Н*м, 2000 об/мин) — 395 000 ₽ с НДС",gb1:"Червячный NMRV 075 (40:1, порог 210 Н*м) — 32 000 ₽ с НДС",gb2:"Отсутствует (прямая муфта 1:1) — 0 ₽ с НДС",bs:"ШВП 4010 (Ø40 мм, шаг 10 мм) — база 66 000 ₽ с НДС",acc:"C3 (высокоточный, с преднатягом, коэф. цены x1.85)",key_bl:0.015,mach_cost:45000.0},
+  "Kollmorgen AKM42J · 115 В + Мультипликатор 1:8 + ШВП 2505":{motor:"Kollmorgen AKM42J · 115 VAC (Ø70, 3.03 Н*м, 3000 об/мин) — 340 000 ₽ с НДС",gb1:"Червячный NMRV 063 (40:1, стенд 140 Н*м) — 24 000 ₽ с НДС",gb2:"Планетарный мультипликатор (1:8 / i=0.125) — 45 000 ₽ с НДС",bs:"ШВП 2505 (Ø25 мм, шаг 5 мм) — база 28 000 ₽ с НДС",acc:"C3 (высокоточный, с преднатягом, коэф. цены x1.85)",key_bl:0.015,mach_cost:52000.0}
+};
+
+/* ================= ОПИСАНИЕ ПОЛЕЙ ВВОДА ================= */
+/* Разделы 1–5 — вкладка «Расчёт и сравнение»;
+   раздел 6 (стоимость) — вкладка «Цены». */
+const INPUT_SECTIONS = [
+ {title:"1. ДВИГАТЕЛЬ И НАГРУЗКИ", rows:[
+   {kind:"combo",key:"motor_sel",label:"Модель двигателя",h:"motor"},
+   {kind:"entry",key:"u_supply",label:"Напряжение питания, В"},
+   {kind:"entry",key:"u_ref",label:"Напряжение паспорта (для n), В"},
+   {kind:"entry",key:"n_max",label:"Макс. обороты (ограничение), об/мин"},
+   {kind:"entry",key:"n_mot",label:"Обороты мотора (раб. точка), об/мин"},
+   {kind:"entry",key:"m_mot",label:"Ном. момент при скорости, Н*м"},
+   {kind:"entry",key:"m_peak",label:"Пиковый момент, Н*м"},
+   {kind:"entry",key:"m_brk_mot",label:"Паспортный тормоз мотора, Н*м"},
+   {kind:"entry",key:"stroke",label:"Рабочий ход винта, мм"},
+   {kind:"entry",key:"n_act",label:"Количество приводов, шт"},
+   {kind:"entry",key:"f_work",label:"Рабочая нагрузка на 1 ЛП, кгс"},
+   {kind:"entry",key:"f_comp",label:"Макс. сжатие на 1 ЛП, кгс"},
+   {kind:"entry",key:"f_stat",label:"Вес рефлектора и верхнего фланца, кг"},
+   {kind:"entry",key:"f_wind",label:"Ветровая/динамич. добавка на 1 ЛП, кгс"},
+   {kind:"entry",key:"k_safe",label:"Коэффициент запаса (k)"}
+ ]},
+ {title:"2. РЕДУКТОР (СТУПЕНЬ 1)", rows:[
+   {kind:"combo",key:"gb1_sel",label:"Типоразмер редуктора 1",h:"gb1"},
+   {kind:"entry",key:"i1",label:"Передаточное число i1"},
+   {kind:"entry",key:"eta1_f",label:"Прямой КПД ступени 1"},
+   {kind:"entry",key:"eta1_r",label:"Обратный КПД (0=самоторм.)"},
+   {kind:"entry",key:"m_str1",label:"Момент страгивания, Н*м"},
+   {kind:"entry",key:"m_lim1",label:"Предел прочности, Н*м"},
+   {kind:"entry",key:"backlash1",label:"Люфт ступени 1, угл. мин"}
+ ]},
+ {title:"3. ДОП. СТУПЕНЬ (СТУПЕНЬ 2)", rows:[
+   {kind:"combo",key:"gb2_sel",label:"Доп. ступень (мультипл./1:1)",h:"gb2"},
+   {kind:"entry",key:"i2",label:"Передаточное число i2"},
+   {kind:"entry",key:"eta2_f",label:"Прямой КПД ступени 2"},
+   {kind:"entry",key:"eta2_r",label:"Обратный КПД ступени 2"},
+   {kind:"entry",key:"backlash2",label:"Люфт ступени 2, угл. мин"}
+ ]},
+ {title:"4. ВИНТОВАЯ ПЕРЕДАЧА (ШВП)", rows:[
+   {kind:"combo",key:"bs_sel",label:"Типоразмер ШВП (Ø25..40)",h:"bs"},
+   {kind:"entry",key:"bs_d",label:"Наружный диаметр D, мм"},
+   {kind:"entry",key:"bs_d1",label:"Внутренний диаметр d1, мм"},
+   {kind:"entry",key:"bs_p",label:"Шаг резьбы P, мм"},
+   {kind:"entry",key:"eta_bs_f",label:"Прямой КПД ШВП"},
+   {kind:"entry",key:"eta_bs_r",label:"Обратный КПД ШВП"},
+   {kind:"combo",key:"acc_sel",label:"Стандарт точности ШВП",h:"acc"},
+   {kind:"entry",key:"bs_ep",label:"Ошибка шага на 300 мм, мм"},
+   {kind:"entry",key:"bs_bl",label:"Осевой люфт гайки ШВП, мм"},
+   {kind:"entry",key:"key_bl",label:"Люфт шпонок / муфт, мм"},
+   /* Расчётная длина для Nc и Эйлера: 0 → подставляется рабочий ход
+      (консервативно при вылете гайки, оптимистично при защемлении обеих опор) */
+   {kind:"entry",key:"L_calc",label:"Длина винта между опорами, мм (0 = ход)"},
+   /* λ критической скорости Nc: 12.2 — шарнир–шарнир (теоретическое 12.2),
+      15.1 — защемление–опора (0.8·19.0), 21.9 — защемление–защемление (0.8·27.6) */
+   {kind:"entry",key:"euler_f",label:"Коэф. λ для Nc (12.2 / 15.1 / 21.9)"},
+   {kind:"entry",key:"bs_ca",label:"Динамич. грузоподъёмность Ca, Н"},
+   {kind:"entry",key:"bs_c0",label:"Статич. грузоподъёмность C0, Н"},
+   {kind:"entry",key:"f_life",label:"Коэф. условий для ресурса ШВП"}
+ ]},
+ {title:"5. КИНЕМАТИКА, ДИНАМИКА И НАГРУЗКИ", rows:[
+   {kind:"entry",key:"v_req",label:"Требуемая скорость ноги, мм/с"},
+   {kind:"entry",key:"a_lin",label:"Ускорение ноги при разгоне, мм/с²"},
+   {kind:"entry",key:"duty",label:"ПВ (доля движения в цикле), %"},
+   {kind:"entry",key:"J_mot",label:"Момент инерции мотора, кг·м²"},
+   {kind:"entry",key:"J_screw",label:"Момент инерции винта ШВП, кг·м²"},
+   {kind:"entry",key:"m_mov",label:"Приведённая масса подвижных частей, кг"},
+   {kind:"entry",key:"R_leg",label:"Радиус расположения ног, мм"},
+   {kind:"entry",key:"H_cg",label:"Высота ЦМ над поясом ног, мм"},
+   {kind:"entry",key:"theta_aim",label:"Угол наведения от вертикали, град"}
+ ]}
+];
+const COST_SECTION =
+ {title:"6. СТОИМОСТЬ УЗЛОВ И МЕХОБРАБОТКИ (РУБ. С НДС)", rows:[
+   {kind:"entry",key:"cost_mot",label:"Цена 1 двигателя, руб."},
+   {kind:"entry",key:"cost_gb1",label:"Цена редуктора 1 ступ., руб."},
+   {kind:"entry",key:"cost_gb2",label:"Цена 2 ступени, руб."},
+   {kind:"entry",key:"cost_bs",label:"Цена ШВП с гайкой, руб."},
+   {kind:"entry",key:"cost_mach",label:"Мехобработка и стыковка, руб."}
+ ]};
+const ALL_INPUT_SECTIONS = INPUT_SECTIONS.concat([COST_SECTION]);
+
+const LABELS = {
+  res_n_mot:"Рабочие обороты мотора, об/мин",
+  res_m_rated_u:"Номинальный момент при скорости, Н*м", res_i_op:"Номинальный ток при скорости, А",
+  res_p_rated_u:"Ном. мощность при напряжении, кВт",
+  res_n_bs:"Обороты винта ШВП, об/мин", res_v:"Линейная скорость, мм/с", res_t:"Время полного хода, с",
+  res_f_up:"Макс. усилие подъёма, кгс", res_k_up:"Запас по рабочей нагрузке",
+  res_f_srv:"Активное сервоудержание, кгс", res_f_sb1:"Самоторможение (1 привод), кгс",
+  res_f_sbN:"Самоторможение (вся ось), кгс", res_brk:"Нужен ли стояночный тормоз",
+  res_m_brk:"Тормоз: треб. / пасп. (запас)", res_err:"Погрешность реверса, мм",
+  res_nc:"Крит. скорость винта Nc, об/мин", res_k_nc:"Запас до резонанса Nc",
+  res_f_cr:"Крит. сила Эйлера, кгс", res_k_eu:"Запас устойчивости (сжатие)",
+  res_c_parts:"Комплектующие (1 ЛП), руб.", res_c_mach:"Мехобработка (1 ЛП), руб.",
+  res_c_unit:"ИТОГО за 1 привод, руб.", res_c_tot:"ИТОГО за весь комплект, руб.",
+  res_worm_T:"Момент на выходе редуктора 1 (расч.), Н*м", res_worm_m2:"M2n при оборотах входа, Н*м",
+  res_worm_util:"Использование M2n(n), %",
+  res_worm_peak:"Пик. момент / M2max, Н*м", res_worm_n:"Обороты входа / макс., об/мин",
+  res_worm_life:"Расчётный ресурс, ч",
+  res_peq:"Эквивалентная нагрузка ШВП, Н", res_l10:"Ресурс ШВП L10, млн об.",
+  res_lkm:"Ресурс ШВП, км", res_lh:"Ресурс ШВП, ч", res_k_st:"Статич. запас ШВП (C0/F)",
+  res_jred:"Приведённый момент инерции, кг·м²", res_eps:"Угловое ускорение мотора, рад/с²",
+  res_tacc:"Момент разгона, Н*м", res_tstat:"Статич. момент на моторе, Н*м",
+  res_treq:"Требуемый пиковый момент, Н*м", res_k_dyn:"Запас по пиковому моменту",
+  res_trms:"Эквивалентный (RMS) момент, Н*м", res_k_rms:"Запас по нагреву (RMS)",
+  res_k_spd:"Запас по скорости", res_tmove:"Время хода (профиль), с",
+  res_nmax:"Наибольшая нагрузка на ногу (оценка), кгс", res_k_leg:"Запас по нагрузке на ногу (оценка)"
+};
+
+/* Показатель степени износа: 1 — износ венца (Архард, консервативно), 3 — питтинг */
+const WORM_WEAR_EXP = 1.0;
+
+/* Коэффициент формулы Эйлера для стального винта:
+   F_кр[Н] = EULER_COEF · d1[мм]⁴ / L[мм]²  при  E = 2.1·10⁵ МПа, I = π·d1⁴/64, схема «шарнир–шарнир».
+   π²·E·π/64 = π³·2.1·10⁵/64 = 101 738 (раньше было округлено до 1.0·10⁵ — это занижало F_кр на 1.7 %). */
+const EULER_COEF = 101738.0;
+
+/* ================= СОСТОЯНИЕ ================= */
+const state = [
+  {values:{}, bad:new Set(), presetName:null},
+  {values:{}, bad:new Set(), presetName:null}
+];
+
+/* ================= ПОСТРОЕНИЕ ИНТЕРФЕЙСА ВВОДА ================= */
+const HANDLER_DB = {motor:MOTOR_DB, gb1:GEARBOX1_DB, gb2:GEARBOX2_DB, bs:BALLSCREW_DB, acc:ACCURACY_DB};
+
+function buildTable(hostId, sections){
+  const host=document.getElementById(hostId);
+  let html='<table aria-label="Исходные данные: сравнение БЫЛО / СТАЛО">'+
+    '<thead><tr><th scope="col">Параметр ввода</th>'+
+    '<th scope="col" class="num">БЫЛО</th><th scope="col" class="num">СТАЛО</th></tr></thead><tbody>';
+  sections.forEach(sec=>{
+    html += `<tr class="secrow"><td colspan="3">${sec.title}</td></tr>`;
+    sec.rows.forEach(row=>{
+      html += `<tr><td>${row.label}</td>`;
+      [0,1].forEach(i=>{
+        const who = i===0 ? "БЫЛО" : "СТАЛО";              /* подпись для скринридера */
+        const al  = escapeAttr(row.label+" — "+who);
+        if(row.kind==="combo"){
+          const db=HANDLER_DB[row.h];
+          const opts=Object.keys(db).map(k=>`<option value="${escapeAttr(k)}">${escapeHtml(k)}</option>`).join("");
+          html += `<td><select data-i="${i}" data-key="${row.key}" aria-label="${al}" onchange="onCombo(${i},'${row.h}',this.value)">${opts}</select></td>`;
+        } else {
+          html += `<td><input type="text" inputmode="decimal" data-i="${i}" data-key="${row.key}" aria-label="${al}" oninput="onEntry(${i},'${row.key}',this.value)"></td>`;
+        }
+      });
+      html += `</tr>`;
+    });
+  });
+  host.innerHTML = html + "</tbody></table>";
+}
+function buildInputs(){
+  buildTable("inputs", INPUT_SECTIONS);
+  buildTable("costInputs", [COST_SECTION]);
+  const pres = Object.keys(PRESETS).map(k=>`<option value="${escapeAttr(k)}">${escapeHtml(k)}</option>`).join("");
+  document.getElementById("preset0").innerHTML = pres;
+  document.getElementById("preset1").innerHTML = pres;
+}
+function escapeHtml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function escapeAttr(s){return escapeHtml(s).replace(/"/g,"&quot;");}
+
+/* ================= ОБРАБОТЧИКИ ВВОДА ================= */
+/* Ввод с клавиатуры пересчитывается с задержкой: без неё каждый символ
+   вызывает полный расчёт двух вариантов и перестройку 5 таблиц — на телефоне
+   это ощутимый лаг и «дёргание» интерфейса. */
+let recalcTimer=null;
+function recalcSoon(){
+  if(recalcTimer) clearTimeout(recalcTimer);
+  recalcTimer=setTimeout(()=>{ recalcTimer=null; recalc(); }, 120);
+}
+function onEntry(i,key,val){ state[i].values[key]=val; if(key==="u_supply") syncVoltage(i); else if(key==="n_mot") applyOpCurve(i); recalcSoon(); }
+function onCombo(i,handler,val){ setCombo(i,handler,val); recalc(); }
+
+function setCombo(i,handler,name){
+  if(handler==="motor"){
+    const d=MOTOR_DB[name]; if(!d) return;
+    state[i].values.motor_sel=name;
+    state[i].values.n_mot=d.n_rated; state[i].values.m_mot=d.m_cs; state[i].values.m_peak=d.m_peak;
+    state[i].values.m_brk_mot=d.m_brk; state[i].values.cost_mot=d.price;
+    if(d.J!=null) state[i].values.J_mot=d.J;   /* инерция ротора → блок «Динамика» */
+    state[i].values.u_ref=(d.u_ref!=null? d.u_ref : 400);
+    state[i].values.u_supply=state[i].values.u_ref;
+    state[i].values.n_max=(d.n_max!=null? d.n_max : 0);
+    state[i].values.nV=(d.nV||null);
+    state[i].values.mV=(d.mV||null);
+    state[i].values.pV=(d.pV||null);
+    state[i].values.m_stall=(d.m_cs!=null? d.m_cs : null);
+    state[i].values.Kt=(d.Kt!=null? d.Kt : null);
+    state[i].values.I_cs=(d.I_cs!=null? d.I_cs : null);
+    state[i].values.I_pk=(d.I_peak!=null? d.I_peak : null);
+    state[i].values.n_base=d.n_rated;
+    state[i].values.m_base=(d.mV && d.mV[state[i].values.u_ref]!=null)? d.mV[state[i].values.u_ref] : d.m_cs;
+    syncVoltage(i);
+  } else if(handler==="gb1"){
+    const d=GEARBOX1_DB[name]; if(!d) return;
+    state[i].values.gb1_sel=name;
+    state[i].values.i1=d[0]; state[i].values.eta1_f=d[1]; state[i].values.eta1_r=d[2];
+    state[i].values.m_str1=d[3]; state[i].values.m_lim1=d[4]; state[i].values.backlash1=d[5];
+    state[i].values.cost_gb1=d[6];
+  } else if(handler==="gb2"){
+    const d=GEARBOX2_DB[name]; if(!d) return;
+    state[i].values.gb2_sel=name;
+    state[i].values.i2=d[0]; state[i].values.eta2_f=d[1]; state[i].values.eta2_r=d[2];
+    state[i].values.backlash2=d[3]; state[i].values.cost_gb2=d[4];
+  } else if(handler==="bs"){
+    const d=BALLSCREW_DB[name]; if(!d) return;
+    state[i].values.bs_sel=name;
+    state[i].values.bs_d=d[0]; state[i].values.bs_d1=d[1]; state[i].values.bs_p=d[2];
+    state[i].values.eta_bs_f=d[3]; state[i].values.eta_bs_r=d[4];
+    state[i].values.bs_ca=d[6]; state[i].values.bs_c0=d[7];
+    updateBsCost(i);
+  } else if(handler==="acc"){
+    const d=ACCURACY_DB[name]; if(!d) return;
+    state[i].values.acc_sel=name;
+    state[i].values.bs_ep=d[0]; state[i].values.bs_bl=d[1];
+    updateBsCost(i);
+  }
+  syncInputs();
+}
+function updateBsCost(i){
+  const bs=state[i].values.bs_sel, acc=state[i].values.acc_sel;
+  const base = BALLSCREW_DB[bs] ? BALLSCREW_DB[bs][5] : 35000.0;
+  const mult = ACCURACY_DB[acc] ? ACCURACY_DB[acc][2] : 1.0;
+  state[i].values.cost_bs = Math.round(base*mult);
+}
+function syncInputs(){
+  document.querySelectorAll('select[data-i]').forEach(sel=>{
+    const i=+sel.dataset.i, key=sel.dataset.key;
+    const v=state[i].values[key];
+    /* пустое значение не сбрасываем в "" — иначе селект выглядит пустым */
+    if(v!=null && v!=="") sel.value=v;
+  });
+  document.querySelectorAll('input[data-key]').forEach(inp=>{
+    const i=+inp.dataset.i, key=inp.dataset.key;
+    const v=state[i].values[key];
+    if(document.activeElement!==inp) inp.value = (v!=null)? v : "";
+  });
+}
+
+/* ================= ПРЕСЕТ ================= */
+/* Смена пресета полностью перезаписывает поля варианта, поэтому спрашиваем
+   подтверждение: иначе ручные правки инженера молча теряются. */
+function onPreset(i,sel){
+  const name=sel.value, prev=state[i].presetName;
+  if(prev && prev!==name &&
+     !confirm("Сменить конфигурацию варианта "+(i+1)+"?\n\nВсе ручные правки этого варианта будут сброшены.")){
+    sel.value=prev;
+    return;
+  }
+  applyPreset(i,name);
+}
+function applyPreset(i,name){
+  const p=PRESETS[name]; if(!p) return;
+  state[i].values={};
+  state[i].presetName=name;
+  state[i].values.motor_sel=p.motor;
+  state[i].values.gb1_sel=p.gb1;
+  state[i].values.gb2_sel=p.gb2;
+  state[i].values.bs_sel=p.bs;
+  state[i].values.acc_sel=p.acc;
+  const m=MOTOR_DB[p.motor];
+  state[i].values.n_mot=m.n_rated; state[i].values.m_mot=m.m_cs; state[i].values.m_peak=m.m_peak;
+  state[i].values.m_brk_mot=m.m_brk; state[i].values.cost_mot=m.price;
+  state[i].values.u_ref=(m.u_ref!=null? m.u_ref : 400);
+  state[i].values.u_supply=state[i].values.u_ref;
+  state[i].values.n_max=(m.n_max!=null? m.n_max : 0);
+  state[i].values.nV=(m.nV||null);                    /* таблицы по напряжениям (каталог) */
+  state[i].values.mV=(m.mV||null);
+  state[i].values.pV=(m.pV||null);
+  if(p.volt!=null) state[i].values.u_supply=p.volt;   /* пресет может задать напряжение (правится вручную) */
+  state[i].values.m_stall=(m.m_cs!=null? m.m_cs : null);
+  state[i].values.Kt=(m.Kt!=null? m.Kt : null);
+  state[i].values.I_cs=(m.I_cs!=null? m.I_cs : null);
+  state[i].values.I_pk=(m.I_peak!=null? m.I_peak : null);
+  state[i].values.n_base=m.n_rated;
+  state[i].values.m_base=(m.mV && m.mV[state[i].values.u_ref]!=null)? m.mV[state[i].values.u_ref] : m.m_cs;
+  syncVoltage(i);
+  state[i].values.stroke=800; state[i].values.n_act=6;
+  state[i].values.L_calc=0;                      /* 0 = межопорная длина равна ходу */
+  state[i].values.f_work=1236; state[i].values.f_comp=795; state[i].values.f_stat=150;
+  state[i].values.f_wind=0;
+  state[i].values.k_safe=1.0;
+  const g1=GEARBOX1_DB[p.gb1];
+  state[i].values.i1=g1[0]; state[i].values.eta1_f=g1[1]; state[i].values.eta1_r=g1[2];
+  state[i].values.m_str1=g1[3]; state[i].values.m_lim1=g1[4]; state[i].values.backlash1=g1[5];
+  state[i].values.cost_gb1=g1[6];
+  const g2=GEARBOX2_DB[p.gb2];
+  state[i].values.i2=g2[0]; state[i].values.eta2_f=g2[1]; state[i].values.eta2_r=g2[2];
+  state[i].values.backlash2=g2[3]; state[i].values.cost_gb2=g2[4];
+  const bs=BALLSCREW_DB[p.bs];
+  state[i].values.bs_d=bs[0]; state[i].values.bs_d1=bs[1]; state[i].values.bs_p=bs[2];
+  state[i].values.eta_bs_f=bs[3]; state[i].values.eta_bs_r=bs[4];
+  const acc=ACCURACY_DB[p.acc];
+  state[i].values.bs_ep=acc[0]; state[i].values.bs_bl=acc[1];
+  state[i].values.key_bl=p.key_bl; state[i].values.euler_f=15.1;
+  /* Грузоподъёмность ШВП — из справочника (подтвердить по каталогу) */
+  state[i].values.bs_ca=bs[6]; state[i].values.bs_c0=bs[7];
+  state[i].values.f_life=1.20;
+  /* Кинематика/динамика/нагрузки — типовые значения (править вручную) */
+  state[i].values.v_req=25; state[i].values.a_lin=50; state[i].values.duty=40;
+  state[i].values.J_mot=0.0015; state[i].values.J_screw=0.0020; state[i].values.m_mov=200;
+  if(m.J!=null) state[i].values.J_mot=m.J;   /* реальный момент инерции ротора из паспорта */
+  state[i].values.R_leg=350; state[i].values.H_cg=250; state[i].values.theta_aim=30;
+  updateBsCost(i);
+  state[i].values.cost_mach=p.mach_cost!=null?p.mach_cost:30000.0;
+  const sel=document.getElementById("preset"+i);
+  if(sel) sel.value=name;
+  syncInputs();
+  recalc();
+}
+
+/* ================= РАСЧЁТ ================= */
+function getF(i,key,def){
+  const raw = (state[i].values[key]!=null? String(state[i].values[key]) : "")
+              .replace(",", ".").replace(/\s/g,"").trim();
+  if(raw===""){ state[i].bad.add(key); return def; }
+  const v = parseFloat(raw);
+  if(isNaN(v) || !isFinite(v)){ state[i].bad.add(key); return def; }
+  return v;
+}
+
+/* Линейная интерполяция кривой M2n(n1): pts = [[n, множитель], ...] */
+function interpM2(pts, n){
+  if(!pts || !pts.length) return 1.0;
+  if(n<=pts[0][0]) return pts[0][1];
+  if(n>=pts[pts.length-1][0]) return pts[pts.length-1][1];
+  for(let k=0;k<pts.length-1;k++){
+    if(n>=pts[k][0] && n<=pts[k+1][0]){
+      const t=(n-pts[k][0])/(pts[k+1][0]-pts[k][0]);
+      return pts[k][1]+t*(pts[k+1][1]-pts[k][1]);
+    }
+  }
+  return pts[pts.length-1][1];
+}
+
+/* Профиль перемещения (трапеция/треугольник) для времени хода и RMS-момента.
+   S — путь (мм), vmax — макс. скорость (мм/с), a — ускорение (мм/с²). */
+function trapezoid(S, vmax, a){
+  S=Math.max(S,0); vmax=Math.max(vmax,0); a=Math.max(a,1e-6);
+  if(vmax<=0) return {t1:0,t2:0,t3:0,type:"—"};
+  const dAcc=vmax*vmax/(2*a);
+  if(2*dAcc>=S){                           /* треугольный: пик скорости ниже vmax */
+    const vp=Math.sqrt(a*S), t=vp/a;
+    return {t1:t,t2:0,t3:t,type:"треугольный"};
+  }
+  const t1=vmax/a, t2=(S-2*dAcc)/vmax;
+  return {t1,t2,t3:t1,type:"трапеция"};
+}
+
+/* Поиск ресурсной карточки червяка по типовому размеру (NMRV 063 и т.п.),
+   а не по точному тексту названия — строку в селекте можно редактировать */
+function findWorm(name){
+  if(!name) return null;
+  const m = name.match(/NMRV\s*\d+/i);
+  if(!m) return null;
+  const token = m[0].toLowerCase().replace(/\s+/g," ");
+  const key = Object.keys(WORM_LIFE_DB).find(k =>
+    k.toLowerCase().replace(/\s+/g," ").indexOf(token) >= 0);
+  return key ? WORM_LIFE_DB[key] : null;
+}
+
+/* Выбор ближайшего напряжения в таблице {В:значение} */
+function pickVoltage(map, u){
+  if(!map || typeof map!=="object") return null;
+  const ks=Object.keys(map).map(Number).filter(function(k){ return map[k]!=null; });
+  if(!ks.length) return null;
+  let p=ks.find(function(k){ return Math.abs(k-u)<1; });
+  if(p===undefined) p=ks.reduce(function(a,b){ return Math.abs(b-u)<Math.abs(a-u)?b:a; }, ks[0]);
+  return p;
+}
+/* НОМИНАЛЬНЫЙ (rated) момент как функция скорости. Берём каталожные точки «скорость→ном. момент»
+   из таблиц напряжений (nV/mV), сортируем по скорости и линейно интерполируем.
+   Ниже первой точки — первое значение; выше последней — постоянство мощности M = M_к · n_к / n. */
+function motorRatedMoment(v, n){
+  if(!v.nV || !v.mV || !(n>0)) return null;
+  const pts=[];
+  Object.keys(v.nV).forEach(function(k){
+    const nn=v.nV[k], mm=v.mV[k];
+    if(nn!=null && mm!=null) pts.push([nn, mm]);
+  });
+  if(!pts.length) return null;
+  pts.sort(function(a,b){ return a[0]-b[0]; });
+  if(n<=pts[0][0]) return pts[0][1];
+  const last=pts[pts.length-1];
+  if(n>=last[0]) return last[1]*last[0]/n;
+  for(let k=0;k<pts.length-1;k++){
+    if(n>=pts[k][0] && n<=pts[k+1][0]){
+      const t=(n-pts[k][0])/(pts[k+1][0]-pts[k][0]);
+      return pts[k][1]+t*(pts[k+1][1]-pts[k][1]);
+    }
+  }
+  return last[1];
+}
+/* Пересчёт ПОЛЯ «длит. момент» по кривой для текущей скорости и напряжения */
+function applyOpCurve(i){
+  const v=state[i].values;
+  let n=Number(String(v.n_mot==null? "": v.n_mot).replace(",", "."))||0;
+  const nmax=Number(String(v.n_max==null? "": v.n_max).replace(",", "."))||0;
+  if(nmax>0 && n>nmax) n=nmax;
+  const u=Number(String(v.u_supply==null? "": v.u_supply).replace(",", "."))||0;
+  const mm=motorRatedMoment(v, n);
+  if(mm!=null){ v.m_mot=Math.round(mm*1000)/1000; return; }
+  if(v.mV){ const p=pickVoltage(v.mV,u); if(p!==null) v.m_mot=v.mV[p]; }
+  else if(v.m_base!=null){ v.m_mot=v.m_base; }
+}
+/* Смена напряжения: сначала ном. обороты по таблице nV, затем момент/ток по кривой */
+function syncVoltage(i){
+  const v=state[i].values;
+  const u=Number(String(v.u_supply==null? "": v.u_supply).replace(",", "."))||0;
+  if(v.nV){ const p=pickVoltage(v.nV,u); if(p!==null) v.n_mot=v.nV[p]; }
+  else if(v.n_base!=null){ const ur=Number(String(v.u_ref==null? "": v.u_ref).replace(",", "."))||u; v.n_mot=v.n_base*(u/(ur||1)); }
+  applyOpCurve(i);
+}
+
+function calcVariant(i){
+  state[i].bad = new Set();
+  const n_mot_rated=getF(i,"n_mot",3000), m_mot=getF(i,"m_mot",3.2), m_peak=getF(i,"m_peak",9.6);
+  /* --- Рабочие обороты от напряжения питания: n ∝ U (противо-ЭДС E=Ke·n; n_max ≈ U_шины/Ke).
+         n_раб = n_пасп · (U_пит / U_пасп), сверху ограничено n_max. --- */
+  const u_supply=Math.max(getF(i,"u_supply",400),10);
+  const u_ref=Math.max(getF(i,"u_ref",u_supply),10);
+  const n_max=getF(i,"n_max",0);
+  /* Обороты при напряжении: при наличии таблицы nV (реальные данные каталога) берём
+     номинальные обороты по ближайшему напряжению; иначе — линейно n ∝ U. */
+  /* Обороты/момент: поля n_mot и m_mot уже приведены к текущему напряжению (syncMotorToVoltage).
+     При отсутствии каталожной таблицы nV — линейная оценка n ∝ U. Для отображения берём ном. момент/мощность при U. */
+  let n_u=n_mot_rated;
+  if(!state[i].values.nV) n_u=n_mot_rated*(u_supply/u_ref);
+  const n_mot=(n_max>0.0)? Math.min(n_u, n_max) : n_u;
+  const u_pick=pickVoltage(state[i].values.nV, u_supply);
+  const p_rated_u=(state[i].values.pV && u_pick!==null)? state[i].values.pV[u_pick] : null;
+  /* НОМИНАЛЬНЫЙ момент при текущей скорости (зависит от скорости) и соответствующий ток. */
+  const Ktv=(state[i].values.Kt!=null? state[i].values.Kt : null);
+  const Ics=(state[i].values.I_cs!=null? state[i].values.I_cs : null);
+  const mm_rated=motorRatedMoment(state[i].values, n_mot);
+  const m_nom=(mm_rated!=null? mm_rated : m_mot);
+  const I_cont=(Ktv? m_nom/Ktv : ((Ics!=null && state[i].values.m_stall)? Ics*(m_nom/state[i].values.m_stall) : null));
+  const m_rated_u=m_nom;
+  const m_brk_mot=Math.max(getF(i,"m_brk_mot",4.0),0.01);
+  const stroke=Math.max(getF(i,"stroke",800),1), n_act=Math.max(getF(i,"n_act",6),1);
+  const f_work=Math.max(getF(i,"f_work",1236),0.1), f_comp=Math.max(getF(i,"f_comp",795),0.1);
+  const f_stat=getF(i,"f_stat",150), f_wind=Math.max(getF(i,"f_wind",0),0);
+  const k_safe=Math.max(getF(i,"k_safe",1),0.1);
+  const i1=Math.max(getF(i,"i1",40),0.001), eta1_f=getF(i,"eta1_f",0.6), eta1_r=getF(i,"eta1_r",0.0);
+  const m_str1=getF(i,"m_str1",140), m_lim1=getF(i,"m_lim1",260), bl1=getF(i,"backlash1",30);
+  const i2=Math.max(getF(i,"i2",1),0.001), eta2_f=getF(i,"eta2_f",1), eta2_r=getF(i,"eta2_r",1);
+  const bl2=getF(i,"backlash2",0);
+  const bs_d1=Math.max(getF(i,"bs_d1",35.5),1), bs_p=Math.max(getF(i,"bs_p",20),0.1);
+  const eta_bs_f=getF(i,"eta_bs_f",0.90), eta_bs_r=getF(i,"eta_bs_r",0.85);
+  const bs_ep=getF(i,"bs_ep",0.008), bs_bl=getF(i,"bs_bl",0.0), key_bl=getF(i,"key_bl",0.0);
+  const euler_f=getF(i,"euler_f",15.1);
+  /* Пустое поле межопорной длины — это «не задано», а не ошибка ввода: молча берём ход.
+     Некорректный (нечисловой) ввод по-прежнему попадёт в баннер предупреждений. */
+  const LcRaw=(state[i].values.L_calc==null? "" : String(state[i].values.L_calc)).replace(",",".").trim();
+  const L_calc_in=LcRaw===""? 0.0 : getF(i,"L_calc",0);
+  /* Расчётная длина винта для Nc и Эйлера: 0 или отрицательное → рабочий ход */
+  const L_ref=L_calc_in>0.0? L_calc_in : stroke;
+  const c_mot=getF(i,"cost_mot",550000), c_gb1=getF(i,"cost_gb1",22000), c_gb2=getF(i,"cost_gb2",0);
+  const c_bs=getF(i,"cost_bs",115000), c_mach=getF(i,"cost_mach",32000);
+
+  const i_tot=i1*i2;
+  const n_bs=n_mot/i_tot;
+  const v_lin=(n_bs*bs_p)/60.0;
+  const t_stroke=stroke/Math.max(v_lin,0.001);
+
+  /* Тяга: момент на винте от мотора, ограниченный пределом редуктора 1-й ступени */
+  let m_bs=m_nom*i_tot*eta1_f*eta2_f;
+  const m_bs_limit=m_lim1*i2*eta2_f;
+  const gb1_limited=(m_bs>m_bs_limit)&&(m_bs_limit>0);
+  if(gb1_limited) m_bs=m_bs_limit;
+  const f_up_n=(2.0*Math.PI*m_bs*eta_bs_f)/(bs_p/1000.0);
+  const f_up_kgf=f_up_n/(9.81*k_safe);
+  const k_up=f_up_kgf/f_work;
+
+  /* --- Активное сервоудержание: две НЕЗАВИСИМЫЕ ветви ограничения ---
+     Ветвь «мотор» — способность привода погасить обратный поток мощности:
+       F_m = 2π · m_пик · i1 · i2 / (P · η_bs_r · η2_r · η1_r_eff),  η1_r_eff = max(η1_r, 0.35)
+     Ветвь «прочность редуктора 1» — предел m_lim1 задан на ВЫХОДНОМ валу 1-й ступени:
+       T_винта = m_lim1 · i2 / η2_r  →  F_g = 2π · T_винта / (P · η_bs_r)
+     Держит меньшее, поэтому берётся минимум.
+     ВАЖНО (исправлено): раньше обе ветви подставлялись в формулу мотора, т.е. момент
+     на выходе редуктора считался моментом на валу мотора — прочностная ветвь была
+     завышена в 1/η1_r_eff ≈ 2.9 раза. */
+  const eta1_r_eff=Math.max(eta1_r,0.35);
+  const f_srv_mot_n=(2.0*Math.PI*m_peak*i_tot)/
+      ((bs_p/1000.0)*Math.max(eta1_r_eff*eta2_r*eta_bs_r, 1e-6));
+  const f_srv_gb_n=(m_lim1>0.0)
+      ? (2.0*Math.PI*m_lim1*i2)/((bs_p/1000.0)*Math.max(eta2_r,0.01)*Math.max(eta_bs_r,0.1))
+      : Infinity;
+  const f_srv_n=Math.min(f_srv_mot_n, f_srv_gb_n);
+  const f_srv_kgf=f_srv_n/(9.81*k_safe);
+
+  /* Самоторможение в покое (только для самотормозящих передач) */
+  let f_sb1=0.0;
+  if(eta1_r===0.0 && m_str1>0.0){
+    const m_hold_out=m_str1*i2;
+    const f_sb1_n=(2.0*Math.PI*m_hold_out)/((bs_p/1000.0)*Math.max(eta2_r,0.1)*Math.max(eta_bs_r,0.1));
+    f_sb1=f_sb1_n/(9.81*k_safe);
+  }
+  const f_sbN=f_sb1*n_act;
+
+  /* Оценка необходимости стояночного тормоза.
+     Удержание ОДНОГО привода сравнивается с рабочей нагрузкой + ветровой/динамической
+     добавкой; суммарное удержание оси — с весом рефлектора (f_stat задан на всю ось). */
+  let brk_txt;
+  if(f_sb1===0.0) brk_txt="ДА (обязателен)";
+  else if(f_sb1 < f_work+f_wind) brk_txt="ДА (ветер/динамика)";
+  else if(f_sb1*n_act < f_stat) brk_txt="ДА (в покое)";
+  else brk_txt="Нет (страховка)";
+
+  /* Требуемый момент тормоза (обратный прогон цепочки);
+     f_wind — ветровая/динамическая добавка, учитывается только здесь */
+  const f_req_n=(f_work+f_wind)*9.81;
+  const m_bs_back=(f_req_n*(bs_p/1000.0)*eta_bs_r)/(2.0*Math.PI);
+  const eta1_brk=eta1_r>0.0? eta1_r : 0.35;
+  const m_brk=(m_bs_back*eta2_r*eta1_brk)/i_tot;
+  const k_brk=m_brk_mot/Math.max(m_brk,0.001);
+
+  /* Погрешность реверса */
+  const err_step=bs_ep*(stroke/300.0);
+  const err_bl1=(bl1/(60.0*360.0))*(bs_p/i2);
+  const err_bl2=(bl2/(60.0*360.0))*bs_p;
+  const err_tot=err_step+bs_bl+key_bl+err_bl1+err_bl2;
+
+  /* Критическая скорость и устойчивость.
+     L_ref — расчётная длина между опорами (поле L_calc; 0 → рабочий ход).
+     Эйлер — консервативно, схема «шарнир–шарнир»:
+       F_кр = π²·E·I/L², I = π·d1⁴/64, E = 2.1·10⁵ МПа  →  F_кр = EULER_COEF·d1⁴/L² [Н] */
+  const nc=(euler_f*1e7*bs_d1)/(L_ref*L_ref);
+  const k_nc=nc/Math.max(n_bs,0.1);
+  const f_cr_n=(EULER_COEF*Math.pow(bs_d1,4))/(L_ref*L_ref);
+  const f_cr_kgf=f_cr_n/9.81;
+  const k_eu=f_cr_kgf/f_comp;
+
+  /* --- Ресурс червячного редуктора (износ венца, закон Архарда) ---
+     Износ за оборот ∝ M (от оборотов в пределах паспорта не зависит);
+     износ за час ∝ M·n1; ресурс в часах L = L0·(M2n(n)/M)^EXP·(n1n/n).
+     EXP = 1 — износ бронзы (консервативно), 3 — питтинг. */
+  let worm=null;
+  const wl = findWorm(state[i].values.gb1_sel);
+  if(wl){
+    const F_n = f_work * k_safe * 9.81;                                    // Н — нагрузка с запасом
+    const T_screw = F_n * (bs_p/1000.0) / (2.0*Math.PI*eta_bs_f);          // Н*м — момент на винте
+    const T_op = T_screw / Math.max(i2*eta2_f, 1e-6);                      // Н*м — на валу червяка
+    const M2n_eff = wl.M2n * interpM2(wl.m2speed, n_mot);                  // допустимый при n
+    const util = T_op / M2n_eff;                                           // использование M2n(n)
+    const L_h = wl.L0 * Math.pow(M2n_eff/Math.max(T_op,0.01), WORM_WEAR_EXP)
+                      * (wl.n1n/Math.max(n_mot,1));                        // ч до предельного износа
+    const wear_rate = (T_op/Math.max(wl.M2n,0.01)) * (n_mot/Math.max(wl.n1n,1));
+    const T_peak = m_peak * i1 * eta1_f;                                    // пик от мотора на валу червяка
+    worm = Object.assign({T_op, M2n_eff, util, L_h, wear_rate, T_peak, n_in:n_mot}, wl);
+  }
+
+  /* --- Ресурс ШВП по грузоподъёмности (ISO 3408 / каталог) ---
+     P_экв = F_осевая · f_life (условия + преднатяг); L10 = (Ca/P_экв)³ · 10⁶ об;
+     ресурс [км] = L10 · P;  ресурс [ч] = L10_об / (n_винта · 60).
+     Статика: F_max · f_s ≤ C0, запас k_st = C0 / F_max (норма ≥ 2.0). */
+  const f_life=Math.max(getF(i,"f_life",1.2),0.1);
+  const bs_ca=Math.max(getF(i,"bs_ca",21000),1), bs_c0=Math.max(getF(i,"bs_c0",55000),1);
+  const F_ax=f_work*k_safe*9.81;                       /* Н — рабочая осевая с запасом */
+  const P_eq=F_ax*f_life;                              /* Н — эквивалентная нагрузка */
+  const L10_m=Math.pow(bs_ca/P_eq,3);                  /* млн оборотов */
+  const L10_rev=L10_m*1e6;                             /* оборотов */
+  const L_km=L10_m*bs_p;                               /* км (P в мм при L10 в млн об) */
+  const L_h_bs=L10_rev/(Math.max(n_bs,0.1)*60.0);      /* ч */
+  const F_max_ax=Math.max(F_ax, f_comp*9.81);          /* макс. осевая (рабочая/сжатие) */
+  const k_st=bs_c0/Math.max(F_max_ax,1e-6);            /* запас по статике */
+
+  /* --- Динамика наведения: приведённый момент инерции, разгон, RMS ---
+     J_прив = J_мот + (J_швп + m·(P/2π)²) / i_итог²   [кг·м²]
+     ε_мот  = a_лин · i_итог / (P/2π)                 [рад/с²]
+     T_разг = J_прив · ε_мот; T_потр = T_стат + T_разг; проверка m_пик ≥ T_потр. */
+  const v_req=Math.max(getF(i,"v_req",25),0.1);
+  const a_lin=Math.max(getF(i,"a_lin",50),1);
+  const duty=Math.min(Math.max(getF(i,"duty",40),1),100);
+  const J_mot=Math.max(getF(i,"J_mot",0.0015),0);
+  const J_screw=Math.max(getF(i,"J_screw",0.0020),0);
+  const m_mov=Math.max(getF(i,"m_mov",200),0);
+  const P_si=bs_p/1000.0;
+  const J_red=J_mot + (J_screw + m_mov*Math.pow(P_si/(2.0*Math.PI),2))/(i_tot*i_tot);
+  const eps_mot=(a_lin/1000.0)*i_tot/(P_si/(2.0*Math.PI));          /* рад/с² */
+  const T_acc=J_red*eps_mot;                                        /* Н*м */
+  const T_stat_mot=F_ax*(P_si/(2.0*Math.PI))/
+        (i_tot*Math.max(eta1_f*eta2_f*eta_bs_f,1e-6));             /* Н*м — статич. на моторе */
+  const T_req=T_stat_mot+T_acc;
+  const k_dyn=m_peak/Math.max(T_req,1e-6);
+  const k_spd=v_lin/v_req;
+  /* Профиль хода и эквивалентный (тепловой) момент за цикл */
+  const prof=trapezoid(stroke, Math.min(v_lin,v_req), a_lin);
+  const t_move=prof.t1+prof.t2+prof.t3;
+  const t_pause=(duty<100)? t_move*(100-duty)/duty : 0;
+  const t_cyc=t_move+t_pause;
+  const T_up=T_stat_mot+T_acc, T_dn=Math.max(T_stat_mot-T_acc,0);
+  const T_rms=t_cyc>0? Math.sqrt((T_up*T_up*prof.t1 + T_stat_mot*T_stat_mot*prof.t2
+        + T_dn*T_dn*prof.t3)/t_cyc) : 0;
+  const k_rms=m_nom/Math.max(T_rms,1e-6);
+
+  /* --- Распределение нагрузки по ногам гексапода (оценочно, 2D-наклон) ---
+     Осевая часть: W·cosθ / n_ног.  Момент опрокидывания M = W·sinθ·H_ЦМ
+     распределяется по кольцу ног радиусом R: N_мом = M / (3R).
+     N_max — самая нагруженная нога; сравнить с полем «Рабочая нагрузка на 1 ЛП». */
+  const W_kg=Math.max(f_stat,0.1);
+  const R_leg=Math.max(getF(i,"R_leg",350),1);
+  const H_cg=Math.max(getF(i,"H_cg",250),0);
+  const theta=Math.max(getF(i,"theta_aim",30),0)*Math.PI/180.0;
+  const N_ax_kf=W_kg*Math.cos(theta)/Math.max(n_act,1);
+  const N_mom_kf=W_kg*Math.sin(theta)*H_cg/(3.0*R_leg);
+  const N_max_kf=N_ax_kf+N_mom_kf;
+  const k_leg=f_work/Math.max(N_max_kf,1e-6);
+
+  const c_parts=c_mot+c_gb1+c_gb2+c_bs;
+  const c_unit=c_parts+c_mach;
+  const c_tot=c_unit*n_act;
+
+  return {n_bs,v_lin,t_stroke,f_up:f_up_kgf,k_up,f_srv:f_srv_kgf,f_sb1,f_sbN,brk_txt,
+    f_srv_mot:f_srv_mot_n/(9.81*k_safe), f_srv_gb:f_srv_gb_n/(9.81*k_safe), L_ref,
+    m_brk,m_brk_mot,k_brk,err_tot,nc,k_nc,f_cr:f_cr_kgf,k_eu,gb1_limited,worm,
+    c_mot,c_gb:c_gb1+c_gb2,c_gb1,c_gb2,c_bs,c_mach,c_parts,c_unit,c_tot,
+    err_step,err_bl1,err_bl2,bs_bl,key_bl,i1,i2,
+    bs_ca,bs_c0,f_life,P_eq,L10_m,L10_rev,L_km,L_h_bs,k_st,F_ax,F_max_ax,
+    J_red,eps_mot,T_acc,T_stat_mot,T_req,k_dyn,k_spd,T_rms,k_rms,t_move,t_cyc,
+    prof_type:prof.type,v_req,a_lin,N_max_kf,k_leg,
+    n_mot,n_mot_rated,u_supply,u_ref,n_max,u_pick,m_rated_u,p_rated_u,
+    m_nom,I_cont};
+}
+
+/* ================= ФОРМАТ ================= */
+const fmtRub=v=>Math.round(v).toLocaleString("ru-RU");
+const nf=(v,d)=>Number(v).toLocaleString("ru-RU",{minimumFractionDigits:d,maximumFractionDigits:d});
+/* Теоретически огромное значение (самотормозящий червяк или КПД, введённый как 0)
+   означает «не лимитирует», а не реальную прочность: слова читаются лучше,
+   чем 6 148 682 869 кгс. */
+const kgfDisp=(v,limit)=>isFinite(v)&&Math.abs(v)<(limit||99999)?nf(v,0):"≫ не лимитирует";
+const cellCls=(cond,okCls,badCls)=>cond? okCls : badCls;
+const diffCls=d=>d<0?"ok":(d>0?"warnb":"");
+
+/* ================= ГРУППИРОВАННЫЙ ГРАФИК (пары БЫЛО/СТАЛО) ================= */
+function groupedChart(id, groups, opt){
+  const fmt=opt.fmt;
+  const vals=groups.flatMap(g=>[g.a,g.b]).filter(v=>v>0);
+  const max=Math.max(...vals, 1e-9);
+  const hFrac=(v)=>{
+    if(!v || v<=0) return 0;
+    const x = opt.log ? (Math.log10(1+v)/Math.log10(1+max)) : (v/max);
+    return Math.max(0.015, x*0.88);   /* 88% высоты — запас под подпись значения */
+  };
+  const bar=(v,cls,who,nm)=>`<div class="vbar" title="${escapeAttr(nm+" · "+who+" — "+((v>0)?fmt(v):"нет данных"))}">
+      <div class="vval">${(v>0)?fmt(v):"—"}</div>
+      <div class="col ${cls}" style="height:${(hFrac(v)*100).toFixed(2)}%"></div>
+    </div>`;
+  document.getElementById(id).innerHTML=
+    '<div class="legend">'+
+      '<span><i class="dot" style="background:linear-gradient(180deg,#3E7FBE,#1F4E78)"></i>БЫЛО</span>'+
+      '<span><i class="dot" style="background:linear-gradient(180deg,#4FBF86,#26804F)"></i>СТАЛО</span>'+
+    '</div>'+
+    '<div class="vchart" role="img" aria-label="Столбчатая диаграмма: БЫЛО и СТАЛО по каждому пункту">'+
+    groups.map(g=>
+      '<div class="vgroup">'+
+        '<div class="vbars">'+bar(g.a,"ca","БЫЛО",g.name)+bar(g.b,"cb","СТАЛО",g.name)+'</div>'+
+        '<div class="vname">'+g.name+'</div>'+
+      '</div>').join("")+'</div>';
+}
+
+/* ================= ОТРИСОВКА ================= */
+function recalc(){
+  const r0=calcVariant(0), r1=calcVariant(1);
+  renderMain(r0,r1);
+  renderMargins(r0,r1);
+  renderCosts(r0,r1);
+  renderTech(r0,r1);
+  renderMotorSheet(r0,r1);
+  renderWarning(r0,r1);
+}
+
+function renderMain(r0,r1){
+  const rows=[
+    ["sec","А. КИНЕМАТИКА И ТЯГОВЫЕ ХАРАКТЕРИСТИКИ"],
+    ["res_n_mot", nf(r0.n_mot,0), nf(r1.n_mot,0),
+      "Рабочие обороты при U_пит: "+nf(r0.u_supply,0)+" / "+nf(r1.u_supply,0)+" В (таблица каталога nV, иначе n ∝ U).", ""],
+    ["res_m_rated_u", nf(r0.m_nom,2), nf(r1.m_nom,2),
+      "НОМИНАЛЬНЫЙ момент при данной скорости: интерполяция каталожных точек «скорость→ном. момент»; выше последней — P/n.", ""],
+    ["res_i_op", (r0.I_cont!=null? nf(r0.I_cont,2):"—"), (r1.I_cont!=null? nf(r1.I_cont,2):"—"),
+      "Номинальный ток при данной скорости = M_ном / Kt.", ""],
+    ["res_p_rated_u", (r0.p_rated_u!=null? nf(r0.p_rated_u,2):"—"), (r1.p_rated_u!=null? nf(r1.p_rated_u,2):"—"),
+      "Номинальная мощность при напряжении (каталог).", ""],
+    ["res_n_bs", nf(r0.n_bs,1), nf(r1.n_bs,1), "Зависит от частоты мотора и i1*i2."],
+    ["res_v", nf(r0.v_lin,1), nf(r1.v_lin,1), "Червяк 40:1 медленнее, планетарный 5:1 быстрее."],
+    ["res_t", nf(r0.t_stroke,2), nf(r1.t_stroke,2), "Время полного хода."],
+    ["res_f_up", nf(r0.f_up,0), nf(r1.f_up,0),
+      (r0.gb1_limited||r1.gb1_limited)? "Тяга ограничена предельным моментом редуктора 1-й ступени (m_lim1)."
+      : "Лимитируется моментом мотора, КПД и шагом ШВП.", "fup"],
+    ["res_k_up", nf(r0.k_up,2)+"x", nf(r1.k_up,2)+"x",
+      (r0.k_up<1||r1.k_up<1)? "ВНИМАНИЕ: запас < 1.0x! Не хватает момента мотора." : "Тяги достаточно.", "kup"],
+    ["sec","Б. УДЕРЖАНИЕ, САМОТОРМОЖЕНИЕ И ТОРМОЗ"],
+    ["res_f_srv", kgfDisp(r0.f_srv), kgfDisp(r1.f_srv),
+      "Минимум из двух ветвей: пиковый момент мотора и предел прочности редуктора 1-й ступени (m_lim1)."],
+    ["res_f_sb1", kgfDisp(r0.f_sb1), kgfDisp(r1.f_sb1), "У червяка зависит от смазки; у планетарных = 0 кгс."],
+    ["res_f_sbN", kgfDisp(r0.f_sbN, 999999), kgfDisp(r1.f_sbN, 999999),
+      "Сумма по всем N приводам — верхняя оценка: при неравномерной нагрузке ног гексапода реальное удержание ниже."],
+    ["res_brk", r0.brk_txt, r1.brk_txt, "При обратимой передаче или сильном ветре тормоз обязателен.", "brk"],
+    ["res_m_brk", `${nf(r0.m_brk,2)} / ${nf(r0.m_brk_mot,1)} (${nf(r0.k_brk,1)}x)`,
+      `${nf(r1.m_brk,2)} / ${nf(r1.m_brk_mot,1)} (${nf(r1.k_brk,1)}x)`,
+      (r0.k_brk<1.2||r1.k_brk<1.2)? "ВНИМАНИЕ: паспортный тормоз на пределе или слаб." : "Паспортный тормоз перекрывает нагрузку.",
+      "kbrk"],
+    ["sec","В. ТОЧНОСТЬ, РЕЗОНАНС И УСТОЙЧИВОСТЬ"],
+    ["res_err", nf(r0.err_tot,3), nf(r1.err_tot,3), "Класс ШВП (C7 >> C3) + люфты гайки и редуктора."],
+    ["res_nc", nf(r0.nc,0), nf(r1.nc,0), "Зависит от d1 и длины. Сверить со свободной длиной между опорами."],
+    ["res_k_nc", nf(r0.k_nc,2)+"x", nf(r1.k_nc,2)+"x", "При запасе < 1.5x возможен резонанс винта.", "knc"],
+    ["res_f_cr", nf(r0.f_cr,0), nf(r1.f_cr,0), "Пропорциональна d1^4. Сверить со свободной длиной."],
+    ["res_k_eu", nf(r0.k_eu,2)+"x", nf(r1.k_eu,2)+"x", "При запасе < 2.0x риск потери устойчивости.", "keu"],
+    ["sec","Г. ЭКОНОМИКА И СТОИМОСТЬ СБОРКИ (С НДС)"],
+    ["res_c_parts", fmtRub(r0.c_parts), fmtRub(r1.c_parts), "Основная доля — двигатель и прецизионная ШВП C3."],
+    ["res_c_mach", fmtRub(r0.c_mach), fmtRub(r1.c_mach), "Фланцы, стаканы, муфты, расточка концов ШВП."],
+    ["res_c_unit", fmtRub(r0.c_unit), fmtRub(r1.c_unit), "Полная себестоимость 1 привода в сборе."],
+    ["res_c_tot", fmtRub(r0.c_tot), fmtRub(r1.c_tot), "Суммарный бюджет на все N приводов."],
+    ["sec","Д. РЕСУРС ЧЕРВЯЧНОГО РЕДУКТОРА (ИЗНОС ВЕНЦА, АРХАРД)"],
+    ["res_worm_T", r0.worm?nf(r0.worm.T_op,1):"—", r1.worm?nf(r1.worm.T_op,1):"—",
+      "Расчётный момент на выходном валу червяка от рабочей нагрузки (с учётом k). Для не-червячных — не применяется.", "wormT"],
+    ["res_worm_m2", r0.worm?nf(r0.worm.M2n_eff,1):"—", r1.worm?nf(r1.worm.M2n_eff,1):"—",
+      "Допустимый номинальный момент M2n при текущих оборотах входа (кривая M2(n1), типовая — подтвердить по каталогу)."],
+    ["res_worm_util", r0.worm?nf(r0.worm.util*100,0)+"%":"—", r1.worm?nf(r1.worm.util*100,0)+"%":"—",
+      "Использование M2n(n): ≤85% норма, 85–100% близко к пределу, >100% — вне паспорта.", "wormU"],
+    ["res_worm_peak", r0.worm?nf(r0.worm.T_peak,0)+" / "+nf(r0.worm.M2max,0):"—",
+      r1.worm?nf(r1.worm.T_peak,0)+" / "+nf(r1.worm.M2max,0):"—",
+      "Пиковый момент от мотора / допускаемый M2max. Превышение — ускоренный износ зубьев.", "wormP"],
+    ["res_worm_n", r0.worm?nf(r0.worm.n_in,0)+" / "+nf(r0.worm.n1max,0):"—",
+      r1.worm?nf(r1.worm.n_in,0)+" / "+nf(r1.worm.n1max,0):"—",
+      "Обороты входного вала / допустимые. Выше n1max — износная модель экстраполируется, риск нагрева.", "wormN"],
+    ["res_worm_life", r0.worm?fmtRub(Math.min(r0.worm.L_h,999999))+" ч":"—",
+      r1.worm?fmtRub(Math.min(r1.worm.L_h,999999))+" ч":"—",
+      "L = L0·(M2n(n)/M)^EXP·(n1n/n); EXP=1 — износ венца (Архард), 3 — питтинг. Типовые значения — подтвердить.", "wormL"],
+    ["sec","Е. РЕСУРС ШВП (ГРУЗОПОДЪЁМНОСТЬ)"],
+    ["res_peq", nf(r0.P_eq,0), nf(r1.P_eq,0),
+      "P_экв = рабочая осевая нагрузка × коэффициент условий (f_life).", ""],
+    ["res_l10", nf(r0.L10_m,1), nf(r1.L10_m,1),
+      "L10 = (Ca / P_экв)³ × 10⁶ оборотов винта.", ""],
+    ["res_lkm", nf(r0.L_km,0), nf(r1.L_km,0),
+      "Ресурс по пути = L10 × шаг P (L10 в млн об, P в мм → км).", ""],
+    ["res_lh", fmtRub(Math.min(r0.L_h_bs,999999)), fmtRub(Math.min(r1.L_h_bs,999999)),
+      "Ресурс в часах = L10_об / (n_винта × 60).", ""],
+    ["res_k_st", nf(r0.k_st,2)+"x", nf(r1.k_st,2)+"x",
+      "Статический запас C0 / F_max. Норма ≥ 2.0x; < 1.5x — риск смятия дорожек.", "kst"],
+    ["sec","Ж. КИНЕМАТИКА НАВЕДЕНИЯ, ДИНАМИКА И НАГРУЗКИ"],
+    ["res_k_spd", nf(r0.k_spd,2)+"x", nf(r1.k_spd,2)+"x",
+      "Запас по скорости: достижимая скорость / требуемая.", "kspd"],
+    ["res_jred", nf(r0.J_red,5), nf(r1.J_red,5),
+      "Приведённый к мотору момент инерции (мотор + ШВП + подвижная масса).", ""],
+    ["res_eps", nf(r0.eps_mot,0), nf(r1.eps_mot,0),
+      "Угловое ускорение мотора при разгоне ноги.", ""],
+    ["res_tacc", nf(r0.T_acc,2), nf(r1.T_acc,2),
+      "Момент разгона = J_прив × ε_мот.", ""],
+    ["res_tstat", nf(r0.T_stat_mot,2), nf(r1.T_stat_mot,2),
+      "Статический момент на моторе от нагрузки.", ""],
+    ["res_treq", nf(r0.T_req,2), nf(r1.T_req,2),
+      "Требуемый пиковый момент: T_стат + T_разг (должен быть ≤ пика мотора).", ""],
+    ["res_k_dyn", nf(r0.k_dyn,2)+"x", nf(r1.k_dyn,2)+"x",
+      "Запас по пиковому моменту (m_пик / T_треб). Норма ≥ 1.2x.", "kdyn"],
+    ["res_trms", nf(r0.T_rms,2)+" ("+nf(r0.t_cyc,1)+" с)", nf(r1.T_rms,2)+" ("+nf(r1.t_cyc,1)+" с)",
+      "Эквивалентный (тепловой) момент за цикл, профиль «"+(r0.prof_type||"—")+
+      "». Сравнивается с номинальным моментом мотора.", ""],
+    ["res_k_rms", nf(r0.k_rms,2)+"x", nf(r1.k_rms,2)+"x",
+      "Запас по нагреву (m_ном / T_rms). Норма ≥ 1.0x.", "krms"],
+    ["res_nmax", nf(r0.N_max_kf,0), nf(r1.N_max_kf,0),
+      "Оценка наиболее нагруженной ноги (осевая часть + момент опрокидывания).", ""],
+    ["res_k_leg", nf(r0.k_leg,2)+"x", nf(r1.k_leg,2)+"x",
+      "Отношение «рабочая нагрузка / нагрузка на ногу». < 1.0x — заданная f_work занижена.", "kleg"]
+  ];
+  let html='<table aria-label="Результаты сравнения БЫЛО / СТАЛО">'+
+    '<thead><tr><th scope="col">Показатель</th>'+
+    '<th scope="col" class="num">БЫЛО</th><th scope="col" class="num">СТАЛО</th>'+
+    '<th scope="col">Слабое звено</th></tr></thead><tbody>';
+  rows.forEach(r=>{
+    if(r[0]==="sec"){ html+=`<tr class="secrow"><td colspan="4">${r[1]}</td></tr>`; return; }
+    const [key,v0,v1,note,flag]=r;
+    let cls0="", cls1="";
+    if(flag==="fup"){ if(r0.gb1_limited||r1.gb1_limited){cls0="warnb";cls1="warnb";} }
+    /* единая трёхуровневая шкала: норма / близко к пределу / ниже нормы —
+       такая же, как у KPI-плиток на вкладке «Технические параметры» */
+    const tier=(k,okAt,warnAt)=>k>=okAt?"ok":(k>=warnAt?"warnb":"bad");
+    if(flag==="kup"){ cls0=tier(r0.k_up,1.5,1.0); cls1=tier(r1.k_up,1.5,1.0); }
+    if(flag==="kbrk"){ cls0=tier(r0.k_brk,1.2,1.0); cls1=tier(r1.k_brk,1.2,1.0); }
+    if(flag==="knc"){ cls0=tier(r0.k_nc,1.5,1.2); cls1=tier(r1.k_nc,1.5,1.2); }
+    if(flag==="keu"){ cls0=tier(r0.k_eu,2.0,1.5); cls1=tier(r1.k_eu,2.0,1.5); }
+    if(flag==="kst"){ cls0=tier(r0.k_st,2.0,1.5); cls1=tier(r1.k_st,2.0,1.5); }
+    if(flag==="kdyn"){ cls0=tier(r0.k_dyn,1.2,1.0); cls1=tier(r1.k_dyn,1.2,1.0); }
+    if(flag==="krms"){ cls0=tier(r0.k_rms,1.0,0.8); cls1=tier(r1.k_rms,1.0,0.8); }
+    if(flag==="kspd"){ cls0=tier(r0.k_spd,1.0,0.8); cls1=tier(r1.k_spd,1.0,0.8); }
+    if(flag==="kleg"){ cls0=tier(r0.k_leg,1.0,0.85); cls1=tier(r1.k_leg,1.0,0.85); }
+    if(flag==="brk"){ cls0=(r0.brk_txt.indexOf("ДА")===0)?"warnb":"ok"; cls1=(r1.brk_txt.indexOf("ДА")===0)?"warnb":"ok"; }
+    const utilCls=w=>w? (w.util<=0.85?"ok":(w.util<=1.0?"warnb":"bad")) : "";
+    if(flag==="wormU"){ cls0=utilCls(r0.worm); cls1=utilCls(r1.worm); }
+    if(flag==="wormP"){ cls0=r0.worm?cellCls(r0.worm.T_peak<=r0.worm.M2max,"ok","bad"):""; cls1=r1.worm?cellCls(r1.worm.T_peak<=r1.worm.M2max,"ok","bad"):""; }
+    if(flag==="wormN"){ cls0=r0.worm?cellCls(r0.worm.n_in<=r0.worm.n1max,"ok","bad"):""; cls1=r1.worm?cellCls(r1.worm.n_in<=r1.worm.n1max,"ok","bad"):""; }
+    if(flag==="wormL"){
+      cls0=r0.worm?cellCls(r0.worm.L_h>=10000,"ok",(r0.worm.L_h>=4000)?"warnb":"bad"):"";
+      cls1=r1.worm?cellCls(r1.worm.L_h>=10000,"ok",(r1.worm.L_h>=4000)?"warnb":"bad"):"";
+    }
+    html+=`<tr data-key="${key}"><td>${LABELS[key]||key}</td><td class="num ${cls0}">${v0}</td><td class="num ${cls1}">${v1}</td><td class="muted">${note}</td></tr>`;
+  });
+  html+="</tbody></table>";
+  document.getElementById("outputs").innerHTML=html;
+}
+
+function renderMotorSheet(r0,r1){
+  const defs=[
+    ["n_rated","Номинальные обороты, об/мин",0],
+    ["n_max","Макс. обороты, об/мин",0],
+    ["m_cs","Момент стойла (ΔT=100K), Н*м",2],
+    ["m_peak","Пиковый момент, Н*м",2],
+    ["m_brk","Паспортный тормоз, Н*м",1],
+    ["I_cs","Номинальный ток, А (A_rms)",1],
+    ["I_peak","Макс. (пиковый) ток, А (A_rms)",1],
+    ["Kt","Моментная постоянная Kt, Н·м/A",2],
+    ["Ke","Постоянная ЭДС Ke, мВ·мин",1],
+    ["R25","Сопротивление R25 (лин.-лин.), Ом",2],
+    ["L","Индуктивность L (лин.-лин.), мГн",1],
+    ["MR","Трение покоя MR, Н*м",3],
+    ["tTH","Терм. постоянная tTH, мин",0],
+    ["mass","Масса, кг",1],
+    ["FR","Макс. радиальная нагрузка, Н",0],
+    ["FA","Макс. осевая нагрузка, Н",0],
+    ["J","Момент инерции ротора, кг·м²",6],
+    ["frame","Посадочный диаметр, мм",0],
+    ["poles","Число полюсов",0],
+    ["volt","Напряжения (из каталога)"],
+    ["u_ref","Напряжение паспорта (для n), В",0],
+    ["price","Цена, руб. с НДС",0]
+  ];
+  const m0=MOTOR_DB[state[0].values.motor_sel], m1=MOTOR_DB[state[1].values.motor_sel];
+  const fmt=(m,key,d)=>{ if(!m) return "—"; const v=m[key]; if(v==null) return "—";
+    if(key==="price") return fmtRub(v);
+    return (typeof v==="number")? nf(v,d) : v; };
+  let h='<table aria-label="Паспорт двигателей"><thead><tr><th scope="col">Параметр</th>'+
+    '<th scope="col" class="num">БЫЛО</th><th scope="col" class="num">СТАЛО</th></tr></thead><tbody>';
+  defs.forEach(d=>{ h+=`<tr><td>${d[1]}</td><td class="num">${fmt(m0,d[0],d[2])}</td><td class="num">${fmt(m1,d[0],d[2])}</td></tr>`; });
+  h+='</tbody></table>'+
+    '<p class="muted" style="margin:8px 12px">Источник: каталог Kollmorgen AKM (Performance / Selection Guide). '+
+    'Момент инерции ротора из паспорта автоматически подставляется в блок «Динамика» при выборе двигателя. '+
+    '«—» — данные не заданы; для AKM43/44 и части исполнений значения ориентировочные — подтвердить по каталогу.</p>';
+  document.getElementById("motorSheet").innerHTML=h;
+}
+
+function renderMargins(r0,r1){
+  const items=[
+    ["Запас тяги, БЫЛО", r0.k_up, 1.5, 1.0],
+    ["Запас тяги, СТАЛО", r1.k_up, 1.5, 1.0],
+    ["До резонанса Nc, БЫЛО", r0.k_nc, 1.5, 1.0],
+    ["До резонанса Nc, СТАЛО", r1.k_nc, 1.5, 1.0],
+    ["Устойчивость (Эйлер), БЫЛО", r0.k_eu, 2.0, 1.0],
+    ["Устойчивость (Эйлер), СТАЛО", r1.k_eu, 2.0, 1.0],
+    ["Запас тормоза, БЫЛО", r0.k_brk, 1.2, 1.0],
+    ["Запас тормоза, СТАЛО", r1.k_brk, 1.2, 1.0],
+    ["Статич. запас ШВП, БЫЛО", r0.k_st, 2.0, 1.5],
+    ["Статич. запас ШВП, СТАЛО", r1.k_st, 2.0, 1.5],
+    ["Запас по пиковому моменту, БЫЛО", r0.k_dyn, 1.2, 1.0],
+    ["Запас по пиковому моменту, СТАЛО", r1.k_dyn, 1.2, 1.0],
+    ["Запас по нагреву (RMS), БЫЛО", r0.k_rms, 1.0, 0.8],
+    ["Запас по нагреву (RMS), СТАЛО", r1.k_rms, 1.0, 0.8],
+    ["Запас по скорости, БЫЛО", r0.k_spd, 1.0, 0.8],
+    ["Запас по скорости, СТАЛО", r1.k_spd, 1.0, 0.8],
+    ["Запас по нагрузке на ногу, БЫЛО", r0.k_leg, 1.0, 0.85],
+    ["Запас по нагрузке на ногу, СТАЛО", r1.k_leg, 1.0, 0.85]
+  ];
+  if(r0.worm) items.push(["Запас по моменту червяка, БЫЛО", 1.0/Math.max(r0.worm.util,0.001), 1.18, 1.0]);
+  if(r1.worm) items.push(["Запас по моменту червяка, СТАЛО", 1.0/Math.max(r1.worm.util,0.001), 1.18, 1.0]);
+  document.getElementById("margins").innerHTML=items.map(it=>{
+    const val=it[1]; let cls="bad", txt="ниже нормы";
+    if(val>=it[2]){cls="ok";txt="норма";} else if(val>=it[3]){cls="warnb";txt="близко";}
+    return `<div class="mkpi"><div class="t">${it[0]}</div><div class="v"><span class="pill ${cls}">${nf(val,2)}x · ${txt}</span></div></div>`;
+  }).join("");
+}
+
+function renderCosts(r0,r1){
+  groupedChart("chart", [
+    {name:"Двигатель",    a:r0.c_mot,  b:r1.c_mot},
+    {name:"Редуктор 1",   a:r0.c_gb1,  b:r1.c_gb1},
+    {name:"Ступень 2",    a:r0.c_gb2,  b:r1.c_gb2},
+    {name:"ШВП",          a:r0.c_bs,   b:r1.c_bs},
+    {name:"Мехобработка", a:r0.c_mach, b:r1.c_mach},
+    {name:"ИТОГО",        a:r0.c_unit, b:r1.c_unit}
+  ], {fmt:v=>String(Math.round(v/1000))});
+
+  document.getElementById("costDetail").innerHTML=costTable([
+    ["Двигатель", r0.c_mot, r1.c_mot],
+    ["Редуктор 1 ступени", r0.c_gb1, r1.c_gb1],
+    ["Ступень 2", r0.c_gb2, r1.c_gb2],
+    ["ШВП с гайкой и опорами", r0.c_bs, r1.c_bs],
+    ["Комплектующие, итого", r0.c_parts, r1.c_parts],
+    ["Мехобработка и стыковка", r0.c_mach, r1.c_mach],
+    ["ИТОГО за 1 привод", r0.c_unit, r1.c_unit],
+    ["ИТОГО за весь комплект", r0.c_tot, r1.c_tot]
+  ]);
+  document.getElementById("machDetail").innerHTML=costTable([
+    ["Фланцы и переходные стаканы (≈40%)", r0.c_mach*0.40, r1.c_mach*0.40],
+    ["Муфты и шпоночные узлы (≈25%)", r0.c_mach*0.25, r1.c_mach*0.25],
+    ["Расточка концов ШВП и опор (≈25%)", r0.c_mach*0.25, r1.c_mach*0.25],
+    ["Прочие присоединения (≈10%)", r0.c_mach*0.10, r1.c_mach*0.10],
+    ["ИТОГО мехобработка", r0.c_mach, r1.c_mach]
+  ]);
+}
+function costTable(rows){
+  let html='<table aria-label="Детализация стоимости, руб. с НДС">'+
+    '<thead><tr><th scope="col">Статья</th><th scope="col" class="num">БЫЛО</th>'+
+    '<th scope="col" class="num">СТАЛО</th>'+
+    '<th scope="col" class="num">Разница (СТАЛО−БЫЛО)</th></tr></thead><tbody>';
+  rows.forEach((r,idx)=>{
+    const emph=(idx===rows.length-1);
+    const cls=emph?"style='font-weight:700;background:#FFF2CC'":"";
+    const d=r[2]-r[1];
+    html+=`<tr ${cls}><td>${r[0]}</td><td class="num">${fmtRub(r[1])}</td><td class="num">${fmtRub(r[2])}</td>`+
+      `<td class="num ${diffCls(d)}">${(d>0?"+":"")+fmtRub(d)}</td></tr>`;
+  });
+  return html+"</tbody></table>";
+}
+
+function renderTech(r0,r1){
+  renderTechCharts(r0,r1);
+  document.getElementById("techDetail").innerHTML=`<table aria-label="Детализация технических показателей">
+   <thead><tr><th scope="col">Показатель</th><th scope="col" class="num">БЫЛО</th><th scope="col" class="num">СТАЛО</th></tr></thead><tbody>
+   <tr><td>Передаточное число i1*i2</td><td class="num">${nf(r0.i1*r0.i2,3)}</td><td class="num">${nf(r1.i1*r1.i2,3)}</td></tr>
+   <tr><td>Обороты винта, об/мин</td><td class="num">${nf(r0.n_bs,1)}</td><td class="num">${nf(r1.n_bs,1)}</td></tr>
+   <tr><td>Линейная скорость, мм/с</td><td class="num">${nf(r0.v_lin,1)}</td><td class="num">${nf(r1.v_lin,1)}</td></tr>
+   <tr><td>Усилие подъёма, кгс</td><td class="num">${nf(r0.f_up,0)}</td><td class="num">${nf(r1.f_up,0)}</td></tr>
+   <tr><td>Активное сервоудержание, кгс</td><td class="num">${kgfDisp(r0.f_srv)}</td><td class="num">${kgfDisp(r1.f_srv)}</td></tr>
+   <tr><td>· ветвь «мотор» / ветвь «прочность редуктора»</td><td class="num">${kgfDisp(r0.f_srv_mot)} / ${kgfDisp(r0.f_srv_gb)}</td><td class="num">${kgfDisp(r1.f_srv_mot)} / ${kgfDisp(r1.f_srv_gb)}</td></tr>
+   <tr><td>Самоторможение (1 привод), кгс</td><td class="num">${kgfDisp(r0.f_sb1)}</td><td class="num">${kgfDisp(r1.f_sb1)}</td></tr>
+   <tr><td>Расчётная длина винта для Nc / Эйлера, мм</td><td class="num">${nf(r0.L_ref,0)}</td><td class="num">${nf(r1.L_ref,0)}</td></tr>
+   <tr><td>Крит. скорость Nc, об/мин</td><td class="num">${nf(r0.nc,0)}</td><td class="num">${nf(r1.nc,0)}</td></tr>
+   <tr><td>Крит. сила Эйлера, кгс</td><td class="num">${nf(r0.f_cr,0)}</td><td class="num">${nf(r1.f_cr,0)}</td></tr>
+   <tr><td>Ресурс ШВП L10, млн об.</td><td class="num">${nf(r0.L10_m,1)}</td><td class="num">${nf(r1.L10_m,1)}</td></tr>
+   <tr><td>Ресурс ШВП, ч</td><td class="num">${fmtRub(Math.min(r0.L_h_bs,999999))}</td><td class="num">${fmtRub(Math.min(r1.L_h_bs,999999))}</td></tr>
+   <tr><td>Ресурс ШВП, км</td><td class="num">${nf(r0.L_km,0)}</td><td class="num">${nf(r1.L_km,0)}</td></tr>
+   <tr><td>Приведённый момент инерции, кг·м²</td><td class="num">${nf(r0.J_red,5)}</td><td class="num">${nf(r1.J_red,5)}</td></tr>
+   <tr><td>Требуемый пик. момент / RMS, Н*м</td><td class="num">${nf(r0.T_req,2)} / ${nf(r0.T_rms,2)}</td><td class="num">${nf(r1.T_req,2)} / ${nf(r1.T_rms,2)}</td></tr>
+   <tr><td>Время хода (профиль), с</td><td class="num">${nf(r0.t_move,2)}</td><td class="num">${nf(r1.t_move,2)}</td></tr>
+   <tr><td>Нагрузка на ногу (оценка), кгс</td><td class="num">${nf(r0.N_max_kf,0)}</td><td class="num">${nf(r1.N_max_kf,0)}</td></tr>
+   <tr><td>Требуемый момент тормоза, Н*м</td><td class="num">${nf(r0.m_brk,2)}</td><td class="num">${nf(r1.m_brk,2)}</td></tr>
+   <tr><td>Червяк: момент расч., Н*м</td><td class="num">${r0.worm?nf(r0.worm.T_op,1):"—"}</td><td class="num">${r1.worm?nf(r1.worm.T_op,1):"—"}</td></tr>
+   <tr><td>Червяк: M2n(n), Н*м</td><td class="num">${r0.worm?nf(r0.worm.M2n_eff,1):"—"}</td><td class="num">${r1.worm?nf(r1.worm.M2n_eff,1):"—"}</td></tr>
+   <tr><td>Червяк: износ за час (отн. паспорта)</td><td class="num">${r0.worm?nf(r0.worm.wear_rate,3):"—"}</td><td class="num">${r1.worm?nf(r1.worm.wear_rate,3):"—"}</td></tr>
+   <tr><td>Червяк: пик / M2max, Н*м</td><td class="num">${r0.worm?nf(r0.worm.T_peak,0)+" / "+nf(r0.worm.M2max,0):"—"}</td><td class="num">${r1.worm?nf(r1.worm.T_peak,0)+" / "+nf(r1.worm.M2max,0):"—"}</td></tr>
+   <tr><td>Червяк: ресурс, ч</td><td class="num">${r0.worm?fmtRub(Math.min(r0.worm.L_h,999999)):"—"}</td><td class="num">${r1.worm?fmtRub(Math.min(r1.worm.L_h,999999)):"—"}</td></tr>
+   </tbody></table>`;
+
+  document.getElementById("errDetail").innerHTML=`<table aria-label="Состав накопленной погрешности реверса, мм">
+   <thead><tr><th scope="col">Источник погрешности</th><th scope="col" class="num">БЫЛО, мм</th><th scope="col" class="num">СТАЛО, мм</th></tr></thead><tbody>
+   <tr><td>Накопленная ошибка шага ШВП (на ход)</td><td class="num">${nf(r0.err_step,4)}</td><td class="num">${nf(r1.err_step,4)}</td></tr>
+   <tr><td>Осевой люфт гайки ШВП</td><td class="num">${nf(r0.bs_bl,4)}</td><td class="num">${nf(r1.bs_bl,4)}</td></tr>
+   <tr><td>Люфт шпонок / муфт</td><td class="num">${nf(r0.key_bl,4)}</td><td class="num">${nf(r1.key_bl,4)}</td></tr>
+   <tr><td>Угловой люфт ступени 1 (в пересчёте)</td><td class="num">${nf(r0.err_bl1,4)}</td><td class="num">${nf(r1.err_bl1,4)}</td></tr>
+   <tr><td>Угловой люфт ступени 2 (в пересчёте)</td><td class="num">${nf(r0.err_bl2,4)}</td><td class="num">${nf(r1.err_bl2,4)}</td></tr>
+   <tr style="font-weight:700;background:#FFF2CC"><td>СУММАРНО</td><td class="num">${nf(r0.err_tot,4)}</td><td class="num">${nf(r1.err_tot,4)}</td></tr>
+   </tbody></table>`;
+}
+
+function renderTechCharts(r0,r1){
+  /* График 1: запасы по критериям — пары столбцов БЫЛО/СТАЛО, лог. шкала */
+  groupedChart("chartK", [
+    {name:"Тяга",            a:r0.k_up, b:r1.k_up},
+    {name:"Тормоз",          a:r0.k_brk, b:r1.k_brk},
+    {name:"Резонанс Nc",     a:r0.k_nc, b:r1.k_nc},
+    {name:"Эйлер",           a:r0.k_eu, b:r1.k_eu},
+    {name:"Червяк (1/util)", a:r0.worm?1/Math.max(r0.worm.util,0.001):0,
+                             b:r1.worm?1/Math.max(r1.worm.util,0.001):0}
+  ], {log:true, fmt:v=>nf(v,2)+"x"});
+
+  /* График 2: состав погрешности реверса — пары столбцов по источникам */
+  groupedChart("chartErr", [
+    {name:"Шаг ШВП",      a:r0.err_step, b:r1.err_step},
+    {name:"Люфт гайки",   a:r0.bs_bl,    b:r1.bs_bl},
+    {name:"Шпонки/муфты", a:r0.key_bl,   b:r1.key_bl},
+    {name:"Ступень 1",    a:r0.err_bl1,  b:r1.err_bl1},
+    {name:"Ступень 2",    a:r0.err_bl2,  b:r1.err_bl2}
+  ], {fmt:v=>nf(v,3)});
+}
+
+function renderWarning(r0,r1){
+  const bad=[];
+  [0,1].forEach(i=>{
+    state[i].bad.forEach(key=>{
+      const lbl=(ALL_INPUT_SECTIONS.flatMap(s=>s.rows).find(r=>r.key===key)||{}).label||key;
+      bad.push(`Вариант ${i+1}: ${lbl}`);
+    });
+  });
+  /* результаты уже посчитаны в recalc(): повторный calcVariant здесь был лишним
+     (2 полных прохода на каждое изменение) и затирал state[i].bad */
+  const overRev=[r0,r1].some(r=>r.worm && r.worm.n_in > r.worm.n1max);
+  const overTxt=overRev?" ⚠ ВНИМАНИЕ: обороты входа червяка выше n1max — износная модель экстраполируется (нагрев, риск заедания).":"";
+  const lowLoad=[r0,r1].some(r=>r.k_leg<1.0);
+  const loadTxt=lowLoad?" ⚠ Расчётная нагрузка на наиболее нагруженную ногу превышает заданную 'Рабочая нагрузка на 1 ЛП' (запас < 1.0x): возможно, f_work занижена.":"";
+  const w=document.getElementById("warn");
+  if(bad.length){ w.style.display="block"; w.textContent="⚠ Некорректный ввод (использованы значения по умолчанию): "+bad.join("; ")+overTxt+loadTxt; }
+  else if(overRev || lowLoad){ w.style.display="block"; w.textContent=(overTxt+loadTxt).trim(); }
+  else { w.style.display="none"; w.textContent=""; }
+}
+
+/* ================= ВКЛАДКИ ================= */
+function showTab(name,btn){
+  document.querySelectorAll("nav.tabs button").forEach(b=>{
+    b.classList.remove("on");
+    b.setAttribute("aria-selected","false");
+  });
+  const btnEl = btn || document.querySelector('nav.tabs button[data-tab="'+name+'"]');
+  if(btnEl){ btnEl.classList.add("on"); btnEl.setAttribute("aria-selected","true"); }
+  ["home","calc","price","tech","method"].forEach(t=>{
+    document.getElementById("tab-"+t).style.display=(t===name)?"block":"none";
+  });
+}
+function goTo(name){ showTab(name); window.scrollTo({top:0,behavior:"smooth"}); }
+
+/* ================= ЭКСПОРТ ================= */
+function download(filename,text,type){
+  const blob=new Blob([text],{type:type||"text/plain;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function exportCSV(){
+  const r0=calcVariant(0), r1=calcVariant(1);
+  const p0=document.getElementById("preset0").value, p1=document.getElementById("preset1").value;
+  const rows=[
+    ["Показатель","БЫЛО: "+p0,"СТАЛО: "+p1,"Слабое звено"],
+    ["Двигатель", state[0].values.motor_sel||"", state[1].values.motor_sel||"", "Момент и тормоз"],
+    ["Напряжение питания, В", nf(r0.u_supply,0), nf(r1.u_supply,0), "n ∝ U"],
+    ["Рабочие обороты мотора, об/мин", nf(r0.n_mot,0), nf(r1.n_mot,0), "из таблицы каталога"],
+    ["Ном. момент при U, Н*м", (r0.m_rated_u!=null?nf(r0.m_rated_u,2):"—"), (r1.m_rated_u!=null?nf(r1.m_rated_u,2):"—"), "каталог"],
+    ["Номинальный момент при скорости, Н*м", nf(r0.m_nom,2), nf(r1.m_nom,2), "M_ном(n)"],
+    ["Номинальный ток при скорости, А", (r0.I_cont!=null?nf(r0.I_cont,2):"—"), (r1.I_cont!=null?nf(r1.I_cont,2):"—"), "=M_ном/Kt"],
+    ["Ном. мощность при U, кВт", (r0.p_rated_u!=null?nf(r0.p_rated_u,2):"—"), (r1.p_rated_u!=null?nf(r1.p_rated_u,2):"—"), "каталог"],
+    ["Линейная скорость, мм/с", nf(r0.v_lin,1), nf(r1.v_lin,1), ""],
+    ["Усилие подъёма, кгс", nf(r0.f_up,0), nf(r1.f_up,0), ""],
+    ["Запас тяги", nf(r0.k_up,2), nf(r1.k_up,2), ""],
+    ["Самоторможение (1 ЛП), кгс", nf(r0.f_sb1,0), nf(r1.f_sb1,0), ""],
+    ["Тормоз треб./пасп., Н*м", nf(r0.m_brk,2)+" / "+nf(r0.m_brk_mot,1), nf(r1.m_brk,2)+" / "+nf(r1.m_brk_mot,1), ""],
+    ["Погрешность реверса, мм", nf(r0.err_tot,3), nf(r1.err_tot,3), ""],
+    ["Запас устойчивости (Эйлер)", nf(r0.k_eu,2), nf(r1.k_eu,2), ""],
+    ["ШВП: P_экв, Н", nf(r0.P_eq,0), nf(r1.P_eq,0), ""],
+    ["ШВП: L10, млн об.", nf(r0.L10_m,1), nf(r1.L10_m,1), ""],
+    ["ШВП: ресурс, км", nf(r0.L_km,0), nf(r1.L_km,0), "P_экв = рабочая·f_life"],
+    ["ШВП: ресурс, ч", fmtRub(Math.min(r0.L_h_bs,999999)), fmtRub(Math.min(r1.L_h_bs,999999)), ""],
+    ["ШВП: статич. запас C0/F", nf(r0.k_st,2), nf(r1.k_st,2), "норма ≥ 2.0x"],
+    ["Динамика: T_треб, Н*м", nf(r0.T_req,2), nf(r1.T_req,2), "T_стат + T_разг"],
+    ["Динамика: запас по пику", nf(r0.k_dyn,2), nf(r1.k_dyn,2), "норма ≥ 1.2x"],
+    ["Динамика: T_rms, Н*м", nf(r0.T_rms,2), nf(r1.T_rms,2), "эквивалентный за цикл (ПВ)"],
+    ["Динамика: запас по нагреву", nf(r0.k_rms,2), nf(r1.k_rms,2), "m_ном / T_rms"],
+    ["Скорость достиж./треб., мм/с", nf(r0.v_lin,1)+" / "+nf(r0.v_req,1), nf(r1.v_lin,1)+" / "+nf(r1.v_req,1), ""],
+    ["Нагрузка на ногу (оценка), кгс", nf(r0.N_max_kf,0), nf(r1.N_max_kf,0), "f_work/N_нога = "+nf(r0.k_leg,2)+"x / "+nf(r1.k_leg,2)+"x"],
+    ["Червяк: момент расч., Н*м", r0.worm?nf(r0.worm.T_op,1):"—", r1.worm?nf(r1.worm.T_op,1):"—", ""],
+    ["Червяк: M2n при оборотах, Н*м", r0.worm?nf(r0.worm.M2n_eff,1):"—", r1.worm?nf(r1.worm.M2n_eff,1):"—", "Кривая M2(n1) типовая"],
+    ["Червяк: использование M2n(n), %", r0.worm?nf(r0.worm.util*100,0):"—", r1.worm?nf(r1.worm.util*100,0):"—", ">100% = вне паспорта"],
+    ["Червяк: износ за час (отн. паспорта)", r0.worm?nf(r0.worm.wear_rate,3):"—", r1.worm?nf(r1.worm.wear_rate,3):"—", "износ за час ∝ M·n1"],
+    ["Червяк: пик / M2max, Н*м", r0.worm?nf(r0.worm.T_peak,0)+" / "+nf(r0.worm.M2max,0):"—", r1.worm?nf(r1.worm.T_peak,0)+" / "+nf(r1.worm.M2max,0):"—", ""],
+    ["Червяк: обороты входа / макс.", r0.worm?nf(r0.worm.n_in,0)+" / "+nf(r0.worm.n1max,0):"—", r1.worm?nf(r1.worm.n_in,0)+" / "+nf(r1.worm.n1max,0):"—", "Выше макс. — красный флаг"],
+    ["Червяк: ресурс, ч", r0.worm?Math.round(Math.min(r0.worm.L_h,999999)):"—", r1.worm?Math.round(Math.min(r1.worm.L_h,999999)):"—", "L=L0·(M2n(n)/M)^EXP·(n1n/n)"],
+    ["Комплектующие (1 ЛП), руб.", Math.round(r0.c_parts), Math.round(r1.c_parts), ""],
+    ["Мехобработка (1 ЛП), руб.", Math.round(r0.c_mach), Math.round(r1.c_mach), ""],
+    ["ИТОГО за 1 привод, руб.", Math.round(r0.c_unit), Math.round(r1.c_unit), ""],
+    ["ИТОГО за комплект, руб.", Math.round(r0.c_tot), Math.round(r1.c_tot), ""]
+  ];
+  /* экранируем значения: «;» и кавычки внутри строк не должны ломать колонки */
+  const esc=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const csv="\uFEFF"+rows.map(r=>r.map(esc).join(";")).join("\r\n");
+  download("proverka_privodov_opu.csv", csv, "text/csv;charset=utf-8");
+}
+function exportTXT(){
+  const r0=calcVariant(0), r1=calcVariant(1);
+  const p0=document.getElementById("preset0").value, p1=document.getElementById("preset1").value;
+  const now=new Date();
+  const nowStr=now.toLocaleDateString("ru-RU")+" "+now.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+  const wormLine=r=>r.worm
+    ? "   - Червяк: момент "+nf(r.worm.T_op,1)+" Н*м, M2n при n="+nf(r.worm.n_in,0)+
+      " об/мин: "+nf(r.worm.M2n_eff,1)+" Н*м ("+nf(r.worm.util*100,0)+"% использования), износ за час "+
+      nf(r.worm.wear_rate,3)+" от паспортного, пик "+nf(r.worm.T_peak,0)+"/"+nf(r.worm.M2max,0)+
+      " Н*м, ресурс ~"+fmtRub(Math.min(r.worm.L_h,999999))+" ч (Архард, EXP="+WORM_WEAR_EXP+")"
+    : "   - Червяк: не применяется (редуктор не червячный)";
+  const lines=[
+    "ЗАКЛЮЧЕНИЕ: ПРОВЕРКА ТЕХНИЧЕСКИХ ХАРАКТЕРИСТИК ЛИНЕЙНЫХ ПРИВОДОВ ОПУ (ГЕКСАПОД)",
+    "Дата формирования: "+nowStr,
+    "ВНИМАНИЕ: предварительная инженерная оценка. Не является проектной",
+    "проверкой и не заменяет сертификат безопасности. Цены ориентировочные.",
+    "Проверки Nc и Эйлера выполнены по рабочему ходу вместо свободной длины",
+    "винта между опорами. Ресурс червяка: износ венца по Архарду,",
+    "L = L0·(M2n(n)/M)^EXP·(n1n/n); кривая M2(n1), L0 и n1max — типовые,",
+    "подтвердить по каталогу производителя.",
+    "=".repeat(74),
+    "1. СРАВНИВАЕМЫЕ КОНФИГУРАЦИИ:",
+    "   Вариант 1 (БЫЛО):  "+p0+" | Мотор: "+(state[0].values.motor_sel||""),
+    "   Вариант 2 (СТАЛО): "+p1+" | Мотор: "+(state[1].values.motor_sel||""),
+    "",
+    "2. ТЕХНИЧЕСКИЕ ПОКАЗАТЕЛИ:",
+    "   - Скорость перемещения:       "+nf(r0.v_lin,1)+" мм/с  против  "+nf(r1.v_lin,1)+" мм/с",
+    "   - Усилие подъёма (запас):     "+nf(r0.f_up,0)+" кгс ("+nf(r0.k_up,2)+"x)  против  "+nf(r1.f_up,0)+" кгс ("+nf(r1.k_up,2)+"x)",
+    "   - Самоторможение (1 привод):  "+nf(r0.f_sb1,0)+" кгс  против  "+nf(r1.f_sb1,0)+" кгс",
+    "   - Тормоз (треб./пасп.):       "+nf(r0.m_brk,2)+"/"+nf(r0.m_brk_mot,1)+" Н*м  против  "+nf(r1.m_brk,2)+"/"+nf(r1.m_brk_mot,1)+" Н*м",
+    "   - Погрешность реверса:        "+nf(r0.err_tot,3)+" мм  против  "+nf(r1.err_tot,3)+" мм",
+    "   - Запас по Эйлеру (сжатие):   "+nf(r0.k_eu,2)+"x  против  "+nf(r1.k_eu,2)+"x",
+    "",
+    "3. РЕСУРС ЧЕРВЯЧНОГО РЕДУКТОРА (ИЗНОС ВЕНЦА):",
+    wormLine(r0),
+    wormLine(r1),
+    "",
+    "4. СТОИМОСТЬ СБОРКИ (С УЧЁТОМ МЕХОБРАБОТКИ И НДС):",
+    "   - Комплектующие (1 привод):   "+fmtRub(r0.c_parts)+" руб.  против  "+fmtRub(r1.c_parts)+" руб.",
+    "   - Мехобработка (1 привод):    "+fmtRub(r0.c_mach)+" руб.  против  "+fmtRub(r1.c_mach)+" руб.",
+    "   - ИТОГО за 1 привод:          "+fmtRub(r0.c_unit)+" руб.  против  "+fmtRub(r1.c_unit)+" руб.",
+    "   - ИТОГО за весь комплект:     "+fmtRub(r0.c_tot)+" руб.  против  "+fmtRub(r1.c_tot)+" руб.",
+    "=".repeat(74)
+  ];
+  download("zaklyuchenie_privod_opu.txt", lines.join("\n"));
+}
+
+/* ================= СТАРТ ================= */
+const docDateEl=document.getElementById("docDate");
+if(docDateEl){
+  docDateEl.textContent=new Date().toLocaleDateString("ru-RU",
+    {day:"2-digit", month:"long", year:"numeric"});
+}
+buildInputs();
+applyPreset(0,"Итальянский гексапод 063 + ШВП 4020");
+applyPreset(1,"АБ090 (5:1) + ШВП 2505");
+</script>
+</body>
+</html>
